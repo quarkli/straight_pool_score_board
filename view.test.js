@@ -455,7 +455,7 @@ test('inactive player score and records dim on handover and recover when finishe
 test('rerack summary shows both rack net scores instead of ball count',()=>{
  let g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'foul',rackEnd:3});
  g=addTurn(g,{balls:11,outcome:'continue',rackEnd:14});
- assert.match(inningSummary(g),/class="inning-score">2 - 11<small>甲 - 乙/);
+ assert.match(inningSummary(g),/class="rack-score-value">2<\/span><span class="rack-score-separator">-<\/span><span class="rack-score-value">11<\/span>/);
  assert.doesNotMatch(inningSummary(g),/顆合法進球/);
 });
 

@@ -308,3 +308,9 @@ body.score-screen *,body.score-screen *::before,body.score-screen *::after{anima
 .practice-balls .practice-ball::before{content:"";display:block;padding-top:100%}
 .practice-balls .practice-ball .pool-ball-svg{position:absolute;top:0;left:0;display:block;width:100%;height:100%}
 .practice-balls .practice-ball:focus-visible{outline:3px solid #3565a4;outline-offset:2px}
+
+.inning-score{display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1fr);column-gap:8px;row-gap:4px;align-items:center;font-size:clamp(30px,7vw,68px);font-variant-numeric:tabular-nums}
+.inning-score .rack-score-value{text-align:center;white-space:nowrap;min-width:0}
+.inning-score .rack-score-separator{text-align:center;font-size:.65em;line-height:1}
+.inning-score .rack-score-name{grid-row:2;grid-column:1;text-align:center;overflow-wrap:anywhere}
+.inning-score .rack-score-name:last-child{grid-column:3}
