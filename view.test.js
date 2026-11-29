@@ -1,3 +1,4 @@
+import fs from 'node:fs';import vm from 'node:vm';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createGame,addTurn,finishGame,pauseClock,playerStats,selectOpeningPlayer,stateOf,rackState,undo,resumeClock} from './engine.js';
 import {ball,matchStats,scoreboardPage,scoringDialog,duration,inningSummary,rackRecords} from './scoreboard.js';
@@ -381,7 +382,7 @@ test('record panels keep both histories visible with plus minus controls for all
  assert.equal((html.match(/<h2>出手記錄<\/h2>/g)||[]).length,2);assert.equal((html.match(/data-expand-records=/g)||[]).length,4);
  assert.doesNotMatch(html,/data-record-panel=|record-toggle-label|rack-total-label/);
  assert.match(html,/data-rack-history="0:1" open/);assert.match(html,/data-rack-history="1:1" open/);
- const folded=scoreboardPage(g,{rackExpanded:{'0:1':false,'1:1':false}});assert.doesNotMatch(folded,/data-rack-history="[01]:1" open/);assert.match(folded,/<strong>3-1<\/strong>/);
+ const folded=scoreboardPage(g,{rackExpanded:{'0:1':false,'1:1':false}});assert.doesNotMatch(folded,/data-rack-history="[01]:1" open/);assert.match(folded,/<strong>2／—<\/strong>/);
 });
 
 test('rack history closes cleared racks, preserves deductions and reopens on undo',()=>{
@@ -390,7 +391,7 @@ test('rack history closes cleared racks, preserves deductions and reopens on und
  assert.equal(rackRecords(g).length,1);
  g.rackClearedAt=g.events.length;
  let racks=rackRecords(g);assert.equal(racks.length,2);assert.equal(racks[0].complete,true);assert.equal(racks[0].rows.reduce((n,r)=>n+r.net,0),13);
- let html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1" ><summary><span>第 1 次排球<\/span><strong>3-1/);assert.match(html,/data-rack-history="0:2" open/);
+ let html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1" ><summary><span>第 1 次排球<\/span><strong>2／—/);assert.match(html,/data-rack-history="0:2" open/);
  html=scoreboardPage(g,{rackExpanded:{'0:1':true}});assert.match(html,/data-rack-history="0:1" open/);
  assert.match(scoreboardPage(undo(g)),/data-rack-history="0:1" open/);
 });
@@ -536,6 +537,22 @@ test('rack records show local scores and cumulative cross-rack visits as 1, 14/1
  let html=scoreboardPage(g);assert.match(html,/>1（繼續）<\/span>/);
  g=addTurn(g,{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;html=scoreboardPage(g);assert.match(html,/>14／15（繼續）<\/span>/);
  g=addTurn(g,{balls:6,outcome:'foul',shots:7,rackEnd:6});html=scoreboardPage(g);
- assert.match(html,/>6／21-1（犯規）<\/span>/);assert.match(html,/第 1 次排球<\/span><strong>5<\/strong>/);assert.match(html,/第 2 次排球<\/span><strong>14<\/strong>/);assert.match(html,/第 3 次排球<\/span><strong>6-1<\/strong>/);
+ assert.match(html,/>6／21-1（犯規）<\/span>/);assert.match(html,/第 1 次排球<\/span><strong>5／6<\/strong>/);assert.match(html,/第 2 次排球<\/span><strong>14／14<\/strong>/);assert.match(html,/第 3 次排球<\/span><strong>5／7<\/strong>/);
  assert.doesNotMatch(html,/等待第一筆記錄|\d-0（|第 \d+ 場排球/);assert.match(html,/class="visit-title">#2/);
+});
+
+test('completed racks show did-not-play only for a player with no appearances including zero scores',()=>{
+ let g=addTurn(createGame(['甲','乙']),{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;
+ let html=scoreboardPage(g);assert.equal((html.match(/未上場/g)||[]).length,1);assert.match(html,/data-rack-history="1:1"[^]*?未上場/);
+ g=addTurn(createGame(['甲','乙']),{balls:0,outcome:'safety',shots:1});g=addTurn(g,{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;
+ assert.doesNotMatch(scoreboardPage(g),/未上場/);
+});
+
+test('new rack automatically folds older racks and opens the current rack on both sides',()=>{
+ let g=addTurn(createGame(['甲','乙']),{balls:14,outcome:'continue',shots:14,rackEnd:14});
+ const source=fs.readFileSync('app.js','utf8'),fn=source.slice(source.indexOf('function scorePage('),source.indexOf('\n',source.indexOf('function scorePage(')));
+ const ctx=vm.createContext({g,rackExpanded:{},rackExpandedGame:null,rackExpandedNumber:null,rackState,currentGame:()=>ctx.g,scoreboardPage:(g,o)=>o,swapped:false,selection:null,redoStack:[]});vm.runInContext(fn,ctx);
+ vm.runInContext('scorePage()',ctx);ctx.rackExpanded['0:1']=true;ctx.rackExpanded['1:1']=true;ctx.g={...g,rackClearedAt:g.events.length};
+ const next=vm.runInContext('scorePage()',ctx);assert.equal(next.rackExpanded['0:1'],false);assert.equal(next.rackExpanded['1:1'],false);assert.equal(next.rackExpanded['0:2'],true);assert.equal(next.rackExpanded['1:2'],true);
+ ctx.rackExpanded['0:2']=false;assert.equal(vm.runInContext('scorePage()',ctx).rackExpanded['0:2'],false);
 });
