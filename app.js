@@ -1,19 +1,20 @@
-import {exportJsonFile} from './json-export.js?v=20261129.103';
-import {createReasonChoice} from './reason-choice.js?v=20261129.103';
-import {cloneData,newId} from './compatibility.js?v=20261129.103';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.103';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.103';
-import {bindDeletion} from './deletion.js?v=20261129.103';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.103';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.103';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.103';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.103';
-import {matchHistoryPage} from './history.js?v=20261129.103';
+import {exportJsonFile} from './json-export.js?v=20261129.104';
+import {createReasonChoice} from './reason-choice.js?v=20261129.104';
+import {cloneData,newId} from './compatibility.js?v=20261129.104';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.104';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.104';
+import {bindDeletion} from './deletion.js?v=20261129.104';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.104';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.104';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.104';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.104';
+import {matchHistoryPage} from './history.js?v=20261129.104';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
 const names={miss:'失誤換手',safety:'安全球',foul:'一般犯規',scratch:'母球洗袋／飛出台','break-foul':'開球失誤',continue:'繼續此局',win:'達標獲勝'};
 let draft=null,redoStack=[];
+const pendingResults=new Map();
 let recordExpanded=[true,true];
 let rackExpanded={},rackExpandedGame=null;
 let storageError='',swapped=false,selection=null,summaryTimeout=null,rackSummaryPending=null;
@@ -24,9 +25,16 @@ const scoreboardWake=createScreenWakeLock({shouldHold:()=>shouldKeepScoreboardAw
 function updateWakeUI(){document.querySelectorAll('[data-action=fullscreen]').forEach(b=>{b.title=document.fullscreenElement?'離開全螢幕':'進入全螢幕';b.setAttribute('aria-pressed',String(!!document.fullscreenElement));});}
 function notify(text){$('#toast').textContent=text;$('#toast').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('#toast').style.display='none',1500);}
 function currentGame(){return games.find(g=>g.id===current);}
-function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games};}
+function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games:games.map(g=>pendingResults.get(g.id)||g)};}
 async function save(){try{if(storageError)throw Error(storageError);localStorage.setItem(KEY,JSON.stringify(payload()));}catch(e){notify('瀏覽器儲存失敗，請立即匯出 JSON 備份。');return false;}if(fileHandle)try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(payload(),null,2));await w.close();}catch{notify('JSON 檔案未更新，請重新選擇檔案或下載備份。');fileHandle=null;}return true;}
-function put(g,{preserveRedo=false}={}){if(!preserveRedo)redoStack=[];const i=games.findIndex(x=>x.id===g.id);if(i<0)games.push(g);else games[i]=g;current=g.id;save();render();}
+function put(g,{preserveRedo=false,confirmFinished=false}={}){
+ if(!preserveRedo)redoStack=[];
+ const i=games.findIndex(x=>x.id===g.id);
+ if(g.status==='finished'&&!confirmFinished&&i>=0&&games[i].status==='active')pendingResults.set(g.id,pauseClock(games[i]));
+ if(g.status==='active'||confirmFinished)pendingResults.delete(g.id);
+ if(i<0)games.push(g);else games[i]=g;current=g.id;save();render();
+}
+
 async function exportJSON(list=games){
  try{
   const data=storageError?localStorage.getItem(KEY):JSON.stringify({...payload(),games:list},null,2);
@@ -132,8 +140,8 @@ function endGameDialog(game,early=false){
  let handled=false,result='interrupted';
  const complete=keep=>{
   if(handled)return;handled=true;$('#modal').close();
-  if(keep){put(early?finishGame(g,result==='interrupted'?null:Number(result),result==='interrupted'?'interrupted':'concession'):g);notify('比賽記錄已保存。');}
-  else{games=games.filter(x=>x.id!==g.id);save();notify('本場已結束，不保存記錄。');}
+  if(keep){put(early?finishGame(g,result==='interrupted'?null:Number(result),result==='interrupted'?'interrupted':'concession'):g,{confirmFinished:true});notify('比賽記錄已保存。');}
+  else{pendingResults.delete(g.id);games=games.filter(x=>x.id!==g.id);save();notify('本場已結束，不保存記錄。');}
   current=null;draft=null;selection=null;render();
  };
  const returnToGame=()=>{
@@ -254,7 +262,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.103',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.104',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
