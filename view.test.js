@@ -159,13 +159,13 @@ test('interrupted games preserve scores and timing without a winner or win-rate 
  assert.match(matchHistoryPage([g],{}),/中斷比賽（不判勝負）/);
  assert.deepEqual(playerStats([g]),[]);
 });
-test('undo restores completed rack ownership instead of clearing it through a stale rack marker',()=>{
+test('undo crosses to the last editable previous rack state',()=>{
  let g=addTurn(createGame(['甲','乙']),{balls:5,outcome:'miss',rackEnd:5});
  g=addTurn(g,{balls:9,outcome:'continue',rackEnd:14});g.rackClearedAt=g.events.length;
  g=addTurn(g,{balls:2,outcome:'miss',rackEnd:2});g=undo(g);
- assert.deepEqual(stateOf(g).scores,[5,9]);assert.equal(rackState(g).count,14);
- assert.equal(rackState(g).owners[5],0);assert.equal(rackState(g).owners[14],1);
- assert.equal(stateOf(g).rows.length,2);assert.equal(g.rackClearedAt,undefined);
+ assert.deepEqual(stateOf(g).scores,[5,0]);assert.equal(rackState(g).count,5);
+ assert.equal(rackState(g).owners[5],0);assert.equal(rackState(g).owners[14],null);
+ assert.equal(stateOf(g).rows.length,1);assert.equal(g.rackClearedAt,undefined);
 });
 test('target limit uses active player score and rack count and recomputes after handover',()=>{
  let g=addTurn(createGame(['甲','乙'],10),{balls:3,outcome:'miss',rackEnd:3});

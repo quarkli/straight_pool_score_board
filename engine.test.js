@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,clockTotals,pauseClock,resumeClock,visitRecords} from './engine.js';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,clockTotals,pauseClock,resumeClock,visitRecords,rackState} from './engine.js';
 const start=(t=100)=>createGame(['甲','乙'],t);const turn=(g,balls,outcome='miss',options={})=>addTurn(g,{balls,outcome,...options});
 test('legal scoring, negative score and alternating visits',()=>{let g=turn(start(),8);g=turn(g,0,'scratch');const s=stateOf(g);assert.deepEqual(s.scores,[8,-1]);assert.deepEqual(s.visits,[1,1]);assert.equal(s.active,0);});
 test('a run spans continuation entries and racks without extra inning',()=>{let g=turn(start(),14,'continue');g=turn(g,14,'continue');g=turn(g,3);const s=stateOf(g);assert.equal(s.high[0],31);assert.equal(s.visits[0],1);assert.equal(s.scores[0],31);});
@@ -175,4 +175,24 @@ test('names can be edited on ready and active boards with normal validation',()=
  let g={...start(),status:'ready'};g=renamePlayer(g,0,' A ');assert.equal(g.players[0],'A');assert.equal(g.status,'ready');
  assert.throws(()=>renamePlayer(g,1,'a'));assert.throws(()=>renamePlayer(g,1,''));assert.throws(()=>addTurn(g,{balls:1,outcome:'miss'}));
  g={...g,status:'active'};g=turn(g,3);g=renamePlayer(g,1,'B');assert.deepEqual(stateOf(g).scores,[3,0]);assert.equal(g.players[1],'B');
+});
+
+for(const endpoint of [14,15])for(const handover of [false,true])test(`undo restores playable previous rack before ${endpoint} after handover=${handover}`,()=>{
+ let g=turn(start(),5,'continue',{rackEnd:5,shots:5});
+ g=turn(g,endpoint-5,'continue',{rackEnd:endpoint,shots:endpoint-5});g.rackClearedAt=g.events.length;
+ g=turn(g,2,handover?'safety':'continue',{rackEnd:2,shots:handover?3:2});
+ const restored=undo(g);assert.equal(restored.events.length,1);assert.deepEqual(stateOf(restored).scores,[5,0]);assert.equal(stateOf(restored).active,0);
+ assert.equal(rackState(restored).count,5);assert.equal(rackState(restored,{forInput:true}).count,5);assert.equal(rackState(restored).number,1);
+ const corrected=addTurn(resumeClock(restored),{balls:2,outcome:'miss',rackEnd:7});assert.deepEqual(stateOf(corrected).scores,[7,0]);
+});
+test('undo stays in current rack until its first record is removed',()=>{
+ let g=turn(start(),5,'continue',{rackEnd:5});g=turn(g,9,'continue',{rackEnd:14});g.rackClearedAt=g.events.length;
+ g=turn(g,2,'miss',{rackEnd:2});g=turn(g,1,'safety',{rackEnd:3});
+ g=undo(g);assert.deepEqual(stateOf(g).scores,[16,0]);assert.equal(rackState(g).count,2);assert.equal(stateOf(g).active,1);
+ g=undo(g);assert.deepEqual(stateOf(g).scores,[5,0]);assert.equal(rackState(g).count,5);
+});
+test('undo does not remove multiple completed racks when restoring an empty rack',()=>{
+ let g=turn(start(),14,'continue',{rackEnd:14});g.rackClearedAt=g.events.length;
+ g=turn(g,14,'continue',{rackEnd:14});g.rackClearedAt=g.events.length;g=turn(g,0,'miss');
+ g=undo(g);assert.equal(g.events.length,1);assert.deepEqual(stateOf(g).scores,[14,0]);assert.equal(rackState(g).count,0);assert.equal(rackState(g).number,2);
 });

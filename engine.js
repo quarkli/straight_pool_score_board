@@ -1,4 +1,4 @@
-import {cloneData,newId} from './compatibility.js?v=20261129.90';
+import {cloneData,newId} from './compatibility.js?v=20261129.91';
 export const VERSION=1;
 export const outcomes=['miss','safety','foul','scratch','break-foul','continue','win'];
 export function createGame(players,target=100,breaker=0){
@@ -99,7 +99,21 @@ export function renamePlayer(game,player,name){
  const names=[...game.players];names[player]=String(name).trim();createGame(names,game.target,game.breaker);
  return {...cloneData(game),players:names};
 }
-export function undo(game){if(game.status==='finished'||game.finalized)throw Error('Finished games are read-only.');const g=cloneData(game);const removed=g.events.pop();if(removed?.type==='target')g.target=removed.previousTarget;delete g.rackClearedAt;g.status='active';g.winner=null;delete g.endedAt;delete g.reason;if(g.clock){g.clock=settleClock(game).clock;g.clock.runningSince=null;}return g;}
+export function undo(game){
+ if(game.status==='finished'||game.finalized)throw Error('Finished games are read-only.');
+ const g=cloneData(game),clock=game.clock?settleClock(game).clock:null;
+ const removed=g.events.pop();if(removed?.type==='target')g.target=removed.previousTarget;
+ delete g.rackClearedAt;
+ // Crossing back over a rack boundary must restore the state BEFORE its final scoring update.
+ // Otherwise the displayed old rack is full while input already targets a new rack.
+ if(removed?.type==='turn'&&![14,15].includes(removed.rackEnd)&&rackState(g).complete&&g.events.at(-1)?.type==='turn')g.events.pop();
+ // If the preceding update itself completed an earlier rack, restore its cleared state.
+ if(rackState(g).complete)g.rackClearedAt=g.events.length;
+ g.status='active';g.winner=null;delete g.endedAt;delete g.reason;
+ if(clock){g.clock=clock;g.clock.runningSince=null;}
+ return g;
+}
+
 export function validateHistory(data){
  if(!data||data.schemaVersion!==VERSION||!Array.isArray(data.games)||data.games.length>10000)throw Error('Unsupported JSON. Use a Straight Pool export (schemaVersion 1).');
  const ids=new Set();
