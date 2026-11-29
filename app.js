@@ -1,14 +1,14 @@
-import {exportJsonFile} from './json-export.js?v=20261129.93';
-import {createReasonChoice} from './reason-choice.js?v=20261129.93';
-import {cloneData,newId} from './compatibility.js?v=20261129.93';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.93';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.93';
-import {bindDeletion} from './deletion.js?v=20261129.93';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.93';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.93';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.93';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.93';
-import {matchHistoryPage} from './history.js?v=20261129.93';
+import {exportJsonFile} from './json-export.js?v=20261129.94';
+import {createReasonChoice} from './reason-choice.js?v=20261129.94';
+import {cloneData,newId} from './compatibility.js?v=20261129.94';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.94';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.94';
+import {bindDeletion} from './deletion.js?v=20261129.94';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.94';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.94';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.94';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.94';
+import {matchHistoryPage} from './history.js?v=20261129.94';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -129,7 +129,7 @@ function endGameDialog(game,early=false){
  if(summaryTimeout){clearTimeout(summaryTimeout);summaryTimeout=null;}rackSummaryPending=null;
  const g=early?pauseClock(game):game;if(early)put(g);
  const scores=stateOf(g).scores,times=clockTotals(g);
- modal(`<p>${early?'選擇提前結束結果，或中斷比賽不判勝負。':`${esc(g.players[g.winner])} 獲勝！`}</p><h3>${esc(g.players[0])} ${scores[0]} : ${scores[1]} ${esc(g.players[1])}</h3><p>比賽用時：${times?duration(times[0]+times[1]):'未記錄'}</p>${early?`<label>比賽結果<select id="end-result"><option value="interrupted">中斷比賽（不判勝負）</option>${g.players.map((n,i)=>`<option value="${i}">${esc(n)} 獲勝</option>`).join('')}</select></label>`:''}${matchStats(g)}<p class="note">保存後可在對局歷史查看或匯出 JSON；不保存會移除此場紀錄。</p><div class="actions"><button class="btn primary" id="end-keep" autofocus>保存記錄</button><button class="btn" id="end-discard">不保存記錄</button></div>`,'比賽結束');
+ modal(`<p>${early?'選擇提前結束結果，或中斷比賽不判勝負。':`${esc(g.players[g.winner])} 獲勝！`}</p><h3>${esc(g.players[0])} ${scores[0]} : ${scores[1]} ${esc(g.players[1])}</h3><p>比賽用時：${times?duration(times[0]+times[1]):'未記錄'}</p>${early?`<label>比賽結果<select id="end-result"><option value="interrupted">中斷比賽（不判勝負）</option>${g.players.map((n,i)=>`<option value="${i}">${esc(n)} 獲勝</option>`).join('')}</select></label>`:''}${matchStats(g)}<p class="note">保存後可在對局歷史查看或匯出 JSON；不保存會移除此場紀錄。</p><div class="actions"><button class="btn primary" id="end-keep" autofocus>保存記錄</button><button class="btn" id="end-discard">不保存記錄</button>${g.events.at(-1)?.type==='turn'?'<button class="btn" id="end-undo">取消最後記分</button>':''}</div>`,'比賽結束');
  let handled=false;
  const complete=keep=>{
   if(handled)return;handled=true;
@@ -141,6 +141,13 @@ function endGameDialog(game,early=false){
  };
  $('#end-keep').onclick=()=>complete(true);
  $('#end-discard').onclick=()=>complete(false);
+ if($('#end-undo'))$('#end-undo').onclick=()=>{
+  if(handled)return;handled=true;
+  const editable=cloneData(g);editable.status='active';delete editable.finalized;editable.winner=null;delete editable.endedAt;delete editable.reason;
+  const restored=undo(editable);$('#modal').close();selection=null;draft=null;
+  put(early&&game.clock?.runningSince==null?restored:resumeClock(restored));
+  notify('已取消最後記分，繼續比賽。');
+ };
  if(!early){$('[data-close]').onclick=()=>complete(true);$('#modal').addEventListener('close',()=>{if(!handled)complete(true);},{once:true});}
  $('#end-keep').focus();
 }
@@ -233,7 +240,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.93',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.94',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
