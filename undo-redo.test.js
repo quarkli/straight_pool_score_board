@@ -18,3 +18,11 @@ test('pending game-end dialog can cancel winning score without invoking default 
  assert.throws(()=>undo(game),/read-only/);
  node('#end-undo').onclick();assert.equal(writes.length,1);
 });
+
+test('closing early finish returns to the running match without saving an ended result or showing correction',()=>{
+ const game=resumeClock(createGame(['甲','乙'],100)),writes=[];let onClose;
+ const nodes=new Map();const node=id=>{if(id==='#end-undo')return null;if(!nodes.has(id))nodes.set(id,{classList:{add(){}},focus(){},addEventListener:(event,fn)=>{if(event==='close')onClose=fn;},close(){onClose?.();}});return nodes.get(id);};
+ const ctx=vm.createContext({game,summaryTimeout:null,rackSummaryPending:null,clearTimeout,pauseClock,resumeClock,stateOf,clockTotals:()=>null,esc:String,matchStats:()=>'',modal:(html,title,actions)=>assert.equal(actions,''),$:node,put:g=>writes.push(g)});
+ const fn=source.slice(source.indexOf('function endGameDialog('),source.indexOf('\nfunction updateClocks'));
+ vm.runInContext(fn+';endGameDialog(game,true);',ctx);assert.equal(writes.length,1);assert.equal(writes[0].clock.runningSince,null);node('#modal').close();assert.equal(writes.length,2);assert.equal(writes[1].status,'active');assert.notEqual(writes[1].clock.runningSince,null);
+});

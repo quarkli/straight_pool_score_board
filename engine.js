@@ -1,4 +1,4 @@
-import {cloneData,newId} from './compatibility.js?v=20261129.95';
+import {cloneData,newId} from './compatibility.js?v=20261129.96';
 export const VERSION=1;
 export const outcomes=['miss','safety','foul','scratch','break-foul','continue','win'];
 export function createGame(players,target=100,breaker=0){
