@@ -1,14 +1,14 @@
-import {exportJsonFile} from './json-export.js?v=20261129.92';
-import {createReasonChoice} from './reason-choice.js?v=20261129.92';
-import {cloneData,newId} from './compatibility.js?v=20261129.92';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.92';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.92';
-import {bindDeletion} from './deletion.js?v=20261129.92';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.92';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.92';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.92';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.92';
-import {matchHistoryPage} from './history.js?v=20261129.92';
+import {exportJsonFile} from './json-export.js?v=20261129.93';
+import {createReasonChoice} from './reason-choice.js?v=20261129.93';
+import {cloneData,newId} from './compatibility.js?v=20261129.93';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.93';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.93';
+import {bindDeletion} from './deletion.js?v=20261129.93';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.93';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.93';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.93';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.93';
+import {matchHistoryPage} from './history.js?v=20261129.93';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -22,7 +22,7 @@ try{const raw=localStorage.getItem(KEY);if(raw)games=validateHistory(JSON.parse(
 let lastWakeNotice='';
 const scoreboardWake=createScreenWakeLock({shouldHold:()=>shouldKeepScoreboardAwake(location.hash.slice(1),currentGame()),onChange:state=>{updateWakeUI();if(state===lastWakeNotice)return;lastWakeNotice=state;if(state==='active')notify('比賽記分板防休眠已啟用。');if(state==='unsupported')notify('此瀏覽器不支援防休眠，請自行調整裝置的螢幕休眠時間。');if(state==='blocked'||state==='released')notify('裝置未允許或已解除防休眠，請檢查省電設定。');}});
 function updateWakeUI(){document.querySelectorAll('[data-action=fullscreen]').forEach(b=>{b.title=document.fullscreenElement?'離開全螢幕':'進入全螢幕';b.setAttribute('aria-pressed',String(!!document.fullscreenElement));});}
-function notify(text){$('#toast').textContent=text;$('#toast').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('#toast').style.display='none',4500);}
+function notify(text){$('#toast').textContent=text;$('#toast').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('#toast').style.display='none',1500);}
 function currentGame(){return games.find(g=>g.id===current);}
 function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games};}
 async function save(){try{if(storageError)throw Error(storageError);localStorage.setItem(KEY,JSON.stringify(payload()));}catch(e){notify('瀏覽器儲存失敗，請立即匯出 JSON 備份。');return false;}if(fileHandle)try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(payload(),null,2));await w.close();}catch{notify('JSON 檔案未更新，請重新選擇檔案或下載備份。');fileHandle=null;}return true;}
@@ -233,7 +233,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.92',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.93',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
