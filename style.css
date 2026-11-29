@@ -325,3 +325,5 @@ body.score-screen *,body.score-screen *::before,body.score-screen *::after{anima
 .end-choices{display:flex;flex-direction:column;gap:14px}.end-choices .btn{width:100%;min-height:54px;font-size:20px}
 
 .rack-history .visit-group{display:flex;flex-direction:column;align-items:stretch;gap:6px}.visit-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}.visit-meta .visit-title,.visit-meta .visit-time{font-size:clamp(10px,1.2vw,14px)}.visit-group .shot-tokens{overflow:visible}.visit-group .shot-token{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,1.7vw,20px)}
+
+.match-player .player-clock{text-align:right}
