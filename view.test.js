@@ -524,3 +524,9 @@ test('redo button is beside undo and enabled only for available active-game rest
  assert.match(scoreboardPage(finishGame(g,0),{canRedo:true}),/data-action="redo"[^>]*disabled/);
  assert.match(scoreboardPage(g,{canRedo:true}),/data-action="undo"[\s\S]*?data-action="redo"[\s\S]*?data-action="finish"/);
 });
+test('pausing restores both score cards and records to normal brightness; resuming restores active contrast',()=>{
+ let g=addTurn(createGame(['甲','乙']),{balls:2,outcome:'miss'});g=resumeClock(g);
+ const running=scoreboardPage(g);assert.match(running,/match-player[^"<>]*on-table/);assert.match(running,/player-record-panel inactive-player/);
+ const paused=scoreboardPage(pauseClock(g));assert.doesNotMatch(paused,/class="[^"]*(?:inactive-player|on-table)/);
+ const resumed=scoreboardPage(resumeClock(pauseClock(g)));assert.match(resumed,/player-record-panel inactive-player/);assert.match(resumed,/match-player[^"<>]*on-table/);
+});
