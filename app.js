@@ -1,19 +1,19 @@
-import {exportJsonFile} from './json-export.js?v=20261129.91';
-import {createReasonChoice} from './reason-choice.js?v=20261129.91';
-import {cloneData,newId} from './compatibility.js?v=20261129.91';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.91';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.91';
-import {bindDeletion} from './deletion.js?v=20261129.91';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.91';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.91';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.91';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.91';
-import {matchHistoryPage} from './history.js?v=20261129.91';
+import {exportJsonFile} from './json-export.js?v=20261129.92';
+import {createReasonChoice} from './reason-choice.js?v=20261129.92';
+import {cloneData,newId} from './compatibility.js?v=20261129.92';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.92';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.92';
+import {bindDeletion} from './deletion.js?v=20261129.92';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.92';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.92';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.92';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.92';
+import {matchHistoryPage} from './history.js?v=20261129.92';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
 const names={miss:'失誤換手',safety:'安全球',foul:'一般犯規',scratch:'母球洗袋／飛出台','break-foul':'開球失誤',continue:'繼續此局',win:'達標獲勝'};
-let draft=null;
+let draft=null,redoStack=[];
 let recordExpanded=[true,true];
 let rackExpanded={},rackExpandedGame=null;
 let storageError='',swapped=false,selection=null,summaryTimeout=null,rackSummaryPending=null;
@@ -26,7 +26,7 @@ function notify(text){$('#toast').textContent=text;$('#toast').style.display='bl
 function currentGame(){return games.find(g=>g.id===current);}
 function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games};}
 async function save(){try{if(storageError)throw Error(storageError);localStorage.setItem(KEY,JSON.stringify(payload()));}catch(e){notify('瀏覽器儲存失敗，請立即匯出 JSON 備份。');return false;}if(fileHandle)try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(payload(),null,2));await w.close();}catch{notify('JSON 檔案未更新，請重新選擇檔案或下載備份。');fileHandle=null;}return true;}
-function put(g){const i=games.findIndex(x=>x.id===g.id);if(i<0)games.push(g);else games[i]=g;current=g.id;save();render();}
+function put(g,{preserveRedo=false}={}){if(!preserveRedo)redoStack=[];const i=games.findIndex(x=>x.id===g.id);if(i<0)games.push(g);else games[i]=g;current=g.id;save();render();}
 async function exportJSON(list=games){
  try{
   const data=storageError?localStorage.getItem(KEY):JSON.stringify({...payload(),games:list},null,2);
@@ -44,7 +44,7 @@ function readyGame(){
  }return draft;
 }
 function ledger(g){const s=stateOf(g);return `<div class="scroll-table"><table><thead><tr><th>局次</th><th>球員</th><th>進球</th><th>結果</th><th>扣分</th><th>淨得分</th><th>累計</th></tr></thead><tbody>${s.rows.length?s.rows.map(r=>`<tr><td>${r.visit}</td><td class="name">${esc(g.players[r.player])}</td><td>${r.balls}</td><td>${names[r.outcome]}${r.third?' · 三犯追加':''}${r.rebreak?' · 重開':''}${r.note?`<div class="note">${esc(r.note)}</div>`:''}</td><td class="negative">${r.penalty?`−${r.penalty}`:'—'}</td><td class="${r.net<0?'negative':'positive'}">${r.net>0?'+':''}${r.net}</td><td><strong>${r.total}</strong></td></tr>`).join(''):'<tr><td colspan="7" class="empty">第一桿，準備好了嗎？</td></tr>'}</tbody></table></div>`;}
-function scorePage(){const g=currentGame();if(g?.id!==rackExpandedGame){rackExpanded={};rackExpandedGame=g?.id;}return scoreboardPage(g||readyGame(),{swapped,selection,recordExpanded,rackExpanded});}
+function scorePage(){const g=currentGame();if(g?.id!==rackExpandedGame){rackExpanded={};rackExpandedGame=g?.id;}return scoreboardPage(g||readyGame(),{swapped,selection,recordExpanded,rackExpanded,canRedo:redoStack.at(-1)?.id===g?.id});}
 function chart(g){const s=stateOf(g);if(!s.rows.length)return '<div class="empty">尚無計分資料</div>';const series=[[0],[0]],scores=[0,0];s.rows.forEach(r=>{scores[r.player]=r.total;series.forEach((a,i)=>a.push(scores[i]));});const lo=Math.min(0,...series.flat()),hi=Math.max(1,...series.flat()),x=i=>48+i*650/Math.max(1,s.rows.length),y=v=>235-(v-lo)*195/(hi-lo);return `<div class="chart-legend">${g.players.map((n,i)=>`<span style="color:${i?'#a87732':'#21634a'}">● ${esc(n)}</span>`).join('')}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 740 280" role="img" aria-label="本場雙方累積分數走勢，依記錄先後排列">${[0,1,2,3,4].map(i=>{const v=lo+(hi-lo)*i/4;return `<line x1="48" x2="700" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8e1"/><text x="38" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#71847b">${Math.round(v)}</text>`;}).join('')}${series.map((a,i)=>`<polyline points="${a.map((v,j)=>`${x(j)},${y(v)}`).join(' ')}" stroke="${i?'#b78a47':'#21634a'}" fill="none" stroke-width="3"/>`).join('')}<text x="370" y="270" text-anchor="middle" fill="#71847b" font-size="12">記錄順序（含局內分段記錄）</text></svg></div>`;}
 const rate=(n,d)=>d?`${(n/d*100).toFixed(1)}%`:'—';
 function tacticsTable(players){
@@ -115,7 +115,13 @@ async function action(a){
  if(a==='clock'){const g=currentGame();if(g?.status==='active'){put(g.clock?.runningSince!=null?pauseClock(g):resumeClock(g));notify(g.clock?.runningSince!=null?'休息中，計時已暫停。':'繼續比賽，開始計時。');}return;}
  if(a==='export')return exportJSON();if(a==='export-game')return exportJSON([currentGame()]);if(a==='import')return $('#import-file').click();
  if(a==='new'){const g=currentGame();if(g?.status==='active'){notify('請先完成目前比賽；可使用「認輸／判定勝負」。');return;}current=null;location.hash='score';render();}
- if(a==='undo'){if(summaryTimeout){clearTimeout(summaryTimeout);summaryTimeout=null;}rackSummaryPending=null;selection=null;const g=currentGame();if(g?.status==='finished'||g?.finalized){notify('比賽已結束，紀錄為唯讀，不能修改。');return;}if(g?.events.length){const revised=undo(g);put(g.clock?.runningSince!=null?resumeClock(revised):revised);notify('已回退上一筆記分、擊球順序與圓點歸屬。');}else notify('尚無可撤銷記錄。');}
+ if(a==='undo'){if(summaryTimeout){clearTimeout(summaryTimeout);summaryTimeout=null;}rackSummaryPending=null;selection=null;const g=currentGame();if(g?.status==='finished'||g?.finalized){notify('比賽已結束，紀錄為唯讀，不能修改。');return;}if(g?.events.length){const revised=undo(g);redoStack.push(pauseClock(g));put(g.clock?.runningSince!=null?resumeClock(revised):revised,{preserveRedo:true});notify('已回退上一筆記分、擊球順序與圓點歸屬。');}else notify('尚無可撤銷記錄。');}
+ if(a==='redo'){
+  const g=currentGame(),snapshot=redoStack.at(-1);
+  if(!g||g.status!=='active'||g.finalized||snapshot?.id!==g.id)return;
+  const restored=cloneData(redoStack.pop());if(g.clock)restored.clock=pauseClock(g).clock;
+  put(g.clock?.runningSince!=null?resumeClock(restored):restored,{preserveRedo:true});notify('已取消上一次回退，恢復記分與球堆狀態。');return;
+ }
  if(a==='finish'){const g=currentGame();if(g?.status==='finished'){current=null;location.hash='score';render();return;}if(g)endGameDialog(g,true);}
  if(a==='link-file'){try{fileHandle=await window.showSaveFilePicker({suggestedName:'straight-pool-history.json',types:[{description:'JSON 比賽備份',accept:{'application/json':['.json']}}]});await save();render();notify('已連結 JSON 檔案。');}catch(e){if(e.name!=='AbortError')notify('無法連結檔案，請使用「匯出全部 JSON」。');}}
 }
@@ -227,7 +233,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.91',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.92',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}

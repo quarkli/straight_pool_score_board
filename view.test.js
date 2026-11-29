@@ -474,12 +474,12 @@ test('handover preview shows the actual newly scored ball numbers',()=>{
  assert.deepEqual(numbers(scoringDialog(g,2)),[1,2]);
 });
 
-test('bottom actions use five accessible 48px icon buttons and change play pause icon',()=>{
+test('bottom actions use six accessible 48px icon buttons and change play pause icon',()=>{
  let g=createGame(['甲','乙']);
  const html=scoreboardPage(g).split('<div class="match-bottom">')[1];
- assert.equal((html.match(/board-icon-button/g)||[]).length,5);
+ assert.equal((html.match(/board-icon-button/g)||[]).length,6);
  for(const label of ['暫停比賽','復原上一筆記分','結束比賽','記分說明','統計分析'])assert.ok(html.includes('aria-label="'+label+'"'));
- assert.equal((html.match(/<svg viewBox="0 0 24 24"/g)||[]).length,5);
+ assert.equal((html.match(/<svg viewBox="0 0 24 24"/g)||[]).length,6);
  assert.ok(html.includes('M8 5v14M16 5v14'));
  const paused=scoreboardPage(pauseClock(g));assert.ok(paused.includes('aria-label="繼續比賽"'));assert.ok(paused.includes('M8 5l11 7-11 7z'));
 });
@@ -515,4 +515,12 @@ test('handover dialog and final record total a continuous run across multiple ra
  const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,1);assert.match(html,/>31S<\/span>/);assert.match(html,/32 次出手/);
  assert.match(scoringDialog(g,2,5),/本次進攻 2 分/);
  assert.deepEqual(stateOf(g).scores,[31,0]);
+});
+
+test('redo button is beside undo and enabled only for available active-game restoration',()=>{
+ const g=createGame(['甲','乙']);
+ assert.match(scoreboardPage(g),/data-action="redo"[^>]*disabled/);
+ assert.doesNotMatch(scoreboardPage(g,{canRedo:true}),/data-action="redo"[^>]*disabled/);
+ assert.match(scoreboardPage(finishGame(g,0),{canRedo:true}),/data-action="redo"[^>]*disabled/);
+ assert.match(scoreboardPage(g,{canRedo:true}),/data-action="undo"[\s\S]*?data-action="redo"[\s\S]*?data-action="finish"/);
 });
