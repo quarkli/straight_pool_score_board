@@ -247,7 +247,7 @@ test('compact appearance entries use points, points-minus-penalty and points-S w
  g=addTurn(g,{balls:5,outcome:'foul'});
  g=addTurn(g,{balls:7,outcome:'safety'});
  const html=scoreboardPage(g);
- assert.match(html,/>6<\/span>/);assert.match(html,/>5-1<\/span>/);assert.match(html,/>3S<\/span>/);assert.match(html,/>4S<\/span>/);
+ assert.match(html,/>6<\/span>/);assert.match(html,/>5-1<\/span>/);assert.match(html,/>7S<\/span>/);
  assert.doesNotMatch(html,/visit-summary|得分／失誤／出手|<em>失誤不進/);
  const opening=scoreboardPage(addTurn(createGame(['甲','乙']),{balls:0,outcome:'break-foul'}));
  assert.match(opening,/>0-2<\/span>/);
@@ -495,13 +495,24 @@ test('continue segments update live score but enter the record as one entry only
  assert.equal(stateOf(g).active,1);assert.deepEqual(stateOf(g).scores,[6,0]);
  assert.doesNotMatch(scoreboardPage(undo(g)),/class="shot-token/);
 });
-test('continued visit across rerack is withheld until handover and remains grouped by rack',()=>{
+test('continued visit across rerack is recorded once with the full visit score',()=>{
  let g=addTurn(createGame(['甲','乙']),{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;
  assert.doesNotMatch(scoreboardPage(g),/class="shot-token/);
  g=addTurn(g,{balls:2,outcome:'foul',shots:3,rackEnd:2});
- const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,2);assert.match(html,/>14<\/span>/);assert.match(html,/>2-1<\/span>/);
+ const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,1);assert.match(html,/>16-1<\/span>/);assert.match(html,/17 次出手/);
 });
 test('finished match includes any remaining continued visit',()=>{
  const g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'continue',shots:3,rackEnd:3});
  assert.match(scoreboardPage(finishGame(g,0)),/>3<\/span>/);
+});
+
+test('handover dialog and final record total a continuous run across multiple racks',()=>{
+ let g=createGame(['甲','乙']);
+ for(let i=0;i<2;i++){g=addTurn(g,{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;}
+ assert.match(scoringDialog(g,3,3),/本次進攻 31 分/);
+ assert.match(scoringDialog(g,0),/本次進攻 28 分/);
+ g=addTurn(g,{balls:3,outcome:'safety',shots:4,rackEnd:3});
+ const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,1);assert.match(html,/>31S<\/span>/);assert.match(html,/32 次出手/);
+ assert.match(scoringDialog(g,2,5),/本次進攻 2 分/);
+ assert.deepEqual(stateOf(g).scores,[31,0]);
 });
