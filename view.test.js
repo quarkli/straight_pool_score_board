@@ -483,3 +483,25 @@ test('bottom actions use five accessible 48px icon buttons and change play pause
  assert.ok(html.includes('M8 5v14M16 5v14'));
  const paused=scoreboardPage(pauseClock(g));assert.ok(paused.includes('aria-label="繼續比賽"'));assert.ok(paused.includes('M8 5l11 7-11 7z'));
 });
+
+test('continue segments update live score but enter the record as one entry only after handover',()=>{
+ let g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'continue',shots:3,rackEnd:3});
+ assert.deepEqual(stateOf(g).scores,[3,0]);
+ assert.doesNotMatch(scoreboardPage(g),/class="shot-token/);
+ g=addTurn(g,{balls:2,outcome:'continue',shots:2,rackEnd:5});
+ assert.doesNotMatch(scoreboardPage(g),/class="shot-token/);
+ g=addTurn(g,{balls:1,outcome:'safety',shots:2,rackEnd:6});
+ const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,1);assert.match(html,/>6S<\/span>/);assert.match(html,/7 次出手/);
+ assert.equal(stateOf(g).active,1);assert.deepEqual(stateOf(g).scores,[6,0]);
+ assert.doesNotMatch(scoreboardPage(undo(g)),/class="shot-token/);
+});
+test('continued visit across rerack is withheld until handover and remains grouped by rack',()=>{
+ let g=addTurn(createGame(['甲','乙']),{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;
+ assert.doesNotMatch(scoreboardPage(g),/class="shot-token/);
+ g=addTurn(g,{balls:2,outcome:'foul',shots:3,rackEnd:2});
+ const html=scoreboardPage(g);assert.equal((html.match(/class="shot-token(?: |")/g)||[]).length,2);assert.match(html,/>14<\/span>/);assert.match(html,/>2-1<\/span>/);
+});
+test('finished match includes any remaining continued visit',()=>{
+ const g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'continue',shots:3,rackEnd:3});
+ assert.match(scoreboardPage(finishGame(g,0)),/>3<\/span>/);
+});
