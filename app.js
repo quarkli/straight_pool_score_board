@@ -1,41 +1,47 @@
-import {exportJsonFile} from './json-export.js?v=20261129.104';
-import {createReasonChoice} from './reason-choice.js?v=20261129.104';
-import {cloneData,newId} from './compatibility.js?v=20261129.104';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.104';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.104';
-import {bindDeletion} from './deletion.js?v=20261129.104';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.104';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.104';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.104';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.104';
-import {matchHistoryPage} from './history.js?v=20261129.104';
+import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261129.105';
+import {exportJsonFile} from './json-export.js?v=20261129.105';
+import {createReasonChoice} from './reason-choice.js?v=20261129.105';
+import {cloneData,newId} from './compatibility.js?v=20261129.105';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.105';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.105';
+import {bindDeletion} from './deletion.js?v=20261129.105';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.105';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.105';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.105';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.105';
+import {matchHistoryPage} from './history.js?v=20261129.105';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
+const KEY='straight-pool-v1',SESSION_KEY='straight-pool-session-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
 const names={miss:'失誤換手',safety:'安全球',foul:'一般犯規',scratch:'母球洗袋／飛出台','break-foul':'開球失誤',continue:'繼續此局',win:'達標獲勝'};
 let draft=null,redoStack=[];
-const pendingResults=new Map();
+let pendingResults=new Map();
 let recordExpanded=[true,true];
 let rackExpanded={},rackExpandedGame=null;
 let storageError='',swapped=false,selection=null,summaryTimeout=null,rackSummaryPending=null;
 try{swapped=localStorage.getItem('straight-pool-swap')==='true';}catch{}
-try{const raw=localStorage.getItem(KEY);if(raw)games=validateHistory(JSON.parse(raw));current=games.find(g=>g.status==='active')?.id||null;}catch(e){storageError='無法載入儲存資料，請先匯出備份再繼續。原始資料未覆蓋。';}
+try{
+ const raw=localStorage.getItem(KEY),session=localStorage.getItem(SESSION_KEY);
+ const restored=restoreMatchStorage(raw?JSON.parse(raw):null,session?JSON.parse(session):null);
+ games=restored.games;current=restored.current;pendingResults=restored.pendingResults;
+}catch(e){storageError='無法載入儲存資料，請先匯出備份再繼續。原始資料未覆蓋。';}
+
 let lastWakeNotice='';
 const scoreboardWake=createScreenWakeLock({shouldHold:()=>shouldKeepScoreboardAwake(location.hash.slice(1),currentGame()),onChange:state=>{updateWakeUI();if(state===lastWakeNotice)return;lastWakeNotice=state;if(state==='active')notify('比賽記分板防休眠已啟用。');if(state==='unsupported')notify('此瀏覽器不支援防休眠，請自行調整裝置的螢幕休眠時間。');if(state==='blocked'||state==='released')notify('裝置未允許或已解除防休眠，請檢查省電設定。');}});
 function updateWakeUI(){document.querySelectorAll('[data-action=fullscreen]').forEach(b=>{b.title=document.fullscreenElement?'離開全螢幕':'進入全螢幕';b.setAttribute('aria-pressed',String(!!document.fullscreenElement));});}
 function notify(text){$('#toast').textContent=text;$('#toast').style.display='block';clearTimeout(notify.t);notify.t=setTimeout(()=>$('#toast').style.display='none',1500);}
 function currentGame(){return games.find(g=>g.id===current);}
-function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games:games.map(g=>pendingResults.get(g.id)||g)};}
-async function save(){try{if(storageError)throw Error(storageError);localStorage.setItem(KEY,JSON.stringify(payload()));}catch(e){notify('瀏覽器儲存失敗，請立即匯出 JSON 備份。');return false;}if(fileHandle)try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(payload(),null,2));await w.close();}catch{notify('JSON 檔案未更新，請重新選擇檔案或下載備份。');fileHandle=null;}return true;}
+function payload(){return {schemaVersion:1,app:'straight_pool_score_board',exportedAt:new Date().toISOString(),games:splitMatchStorage(games,current,pendingResults).history.games};}
+async function save(){try{if(storageError)throw Error(storageError);const previous=localStorage.getItem(KEY);if(previous&&!localStorage.getItem('straight-pool-before-session-split'))localStorage.setItem('straight-pool-before-session-split',previous);localStorage.setItem(SESSION_KEY,JSON.stringify(splitMatchStorage(games,current,pendingResults).session));localStorage.setItem(KEY,JSON.stringify(payload()));}catch(e){notify('瀏覽器儲存失敗，請立即匯出 JSON 備份。');return false;}if(fileHandle)try{const w=await fileHandle.createWritable();await w.write(JSON.stringify(payload(),null,2));await w.close();}catch{notify('JSON 檔案未更新，請重新選擇檔案或下載備份。');fileHandle=null;}return true;}
 function put(g,{preserveRedo=false,confirmFinished=false}={}){
  if(!preserveRedo)redoStack=[];
  const i=games.findIndex(x=>x.id===g.id);
- if(g.status==='finished'&&!confirmFinished&&i>=0&&games[i].status==='active')pendingResults.set(g.id,pauseClock(games[i]));
+ if(g.status==='finished'&&!confirmFinished&&i>=0&&games[i].status==='active')pendingResults.set(g.id,g);
  if(g.status==='active'||confirmFinished)pendingResults.delete(g.id);
  if(i<0)games.push(g);else games[i]=g;current=g.id;save();render();
 }
 
-async function exportJSON(list=games){
+async function exportJSON(list=payload().games){
  try{
   const data=storageError?localStorage.getItem(KEY):JSON.stringify({...payload(),games:list},null,2);
   const result=await exportJsonFile(data,`straight-pool-${new Date().toISOString().slice(0,10)}.json`);
@@ -61,9 +67,9 @@ function tacticsTable(players){
 function tacticsSection(players,title='失誤與防守分析'){
  return `<section class="card section"><h2>${title}</h2>${players.length?tacticsTable(players):'<div class="empty">完成比賽後，失誤與安全球數據會自動出現在這裡。</div>'}<details class="section"><summary>統計怎麼算？</summary><p class="note">防守成功＝安全球換手後，對手緊接的一次完整出場沒有合法進球；扣分後淨分為零不算。比賽模式排除首次開球（含該開球的犯規重開），之後開局以每個球堆首次出場為單位，非安全球結束且合法進球至少 2 顆算成功，分段合併；安全球開局計為未成功。成功率＝成功次數 ÷ 可評估次數，括號為成功／可評估，尚未完成者暫不計入。失誤換手只計選擇「失誤換手」的已結束出場；安全球與犯規分開統計。失誤換手率＝失誤換手出場數 ÷ 已結束出場數，不是逐桿進球失誤率；若合法開球未進球，請選「安全球」記錄防守開球。零進球出場包含安全球、犯規與失誤，但不包含尚未結束的局。</p><p class="note">防守效果觀察安全球後，對手緊接著的完整一次出場，會合併「繼續此局」的分段與跨球堆得分。對手曾合法進球即算「被得分」，不以扣分後的淨分判斷；平均失分指對手合法進球數，不扣對手犯規罰分。對手犯規率指下一次出場以犯規結束的比例，不代表一定由防守造成。</p><p class="note">所有防守比率與平均值只用「可評估安全球」作分母；對手尚未完成一次出場、直接認輸或沒有下一局記錄者，不會當成防守成功。被得分不直接等於防守失敗；對手可能打進高難度球。舊紀錄只要有正確選擇結束方式，即可自動回算。</p></details></section>`;
 }
-function statsPage(){let finished=games.filter(g=>g.status==='finished'&&g.reason!=='interrupted');const allNames=[...new Set(finished.flatMap(g=>g.players))].sort();let chosen=finished.filter(g=>(!filterPlayer||g.players.includes(filterPlayer))&&(!filterOpponent||g.players.includes(filterOpponent))&&(!filterPlayer||!filterOpponent||filterPlayer!==filterOpponent));let stats=playerStats(chosen);if(filterPlayer)stats=stats.filter(a=>a.name.toLowerCase()===filterPlayer.toLowerCase());const turns=chosen.reduce((n,g)=>n+stateOf(g).visits.reduce((a,b)=>a+b,0),0),balls=chosen.reduce((n,g)=>n+stateOf(g).balls.reduce((a,b)=>a+b,0),0),high=Math.max(0,...chosen.flatMap(g=>stateOf(g).high));return head('KNOW YOUR GAME','從紀錄，看見進步。','依已完成比賽分析球員表現。',btn('install','本地安裝')+btn('export','匯出 JSON'))+`<div class="filter-row"><label>球員<select id="filter-player"><option value="">全部球員</option>${allNames.map(n=>`<option ${n===filterPlayer?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>對戰對象<select id="filter-opponent"><option value="">所有對手</option>${allNames.map(n=>`<option ${n===filterOpponent?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div><div class="metric-grid">${[['完成比賽',chosen.length],['合法進球',balls],['最高連續得分',high],['平均每次出場進球',turns?(balls/turns).toFixed(2):'—']].map(([t,v])=>`<div class="metric"><span>${t}</span><strong>${v}</strong></div>`).join('')}</div><section class="card"><h2>球員表現</h2>${stats.length?`<div class="scroll-table"><table><thead><tr><th>球員</th><th>場次</th><th>勝場</th><th>勝率</th><th>淨得分</th><th>最高連續</th><th>每次出場進球</th><th>犯規／出場</th><th>扣分</th><th>平均出手得分</th><th>失誤率</th></tr></thead><tbody>${stats.map(p=>`<tr><td class="name">${esc(p.name)}</td><td>${p.games}</td><td>${p.wins}</td><td>${(p.wins/p.games*100).toFixed(0)}%</td><td>${p.points}</td><td>${p.high}</td><td>${p.visits?(p.balls/p.visits).toFixed(2):'—'}</td><td>${p.visits?(p.fouls/p.visits).toFixed(2):'—'}</td><td>${p.penalties}</td><td>${p.recordedShots?(p.shotPoints/p.recordedShots).toFixed(2):'未記錄'}</td><td>${p.recordedShots?rate(p.shotMisses,p.recordedShots):'未記錄'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">還沒有完成的比賽。打一場，數據就會出現在這裡。</div>'}<p class="note">每次出場進球＝合法進球 ÷ 上場次數（含零分局）；最高連續得分會合併同一次出場的分段記錄。球員名稱以忽略大小寫方式彙總。出手次數預設為估算值，一桿多球時可修正；每桿統計供參考。出手平均得分＝有出手次數之記錄的淨得分 ÷ 出手數；失誤率＝其中的失誤不進次數 ÷ 出手數，安全球與犯規另計。舊版缺少出手數的記錄不列入出手指標。</p></section>${tacticsSection(stats)}${timeStatsSection(stats)}${chosen.length?`<section class="card section"><h2>比賽分數走勢</h2><label>選擇比賽<select id="chart-game">${chosen.slice().reverse().map(g=>`<option value="${esc(g.id)}">${esc(g.players.join(' vs '))} · ${new Date(g.startedAt).toLocaleDateString('zh-TW')}</option>`).join('')}</select></label><div id="chart-area" class="section">${chart(chosen.at(-1))}</div></section><section class="card section"><h2>每場進步紀錄</h2><div class="scroll-table"><table><thead><tr><th>日期</th><th>對戰</th><th>比分</th><th>勝者</th><th>最高連續</th></tr></thead><tbody>${chosen.slice().reverse().map(g=>{const s=stateOf(g);return `<tr><td>${new Date(g.startedAt).toLocaleDateString('zh-TW')}</td><td class="name">${esc(g.players.join(' ／ '))}</td><td>${s.scores.join(' : ')}</td><td>${esc(g.players[g.winner])}</td><td>${s.high.join(' ／ ')}</td></tr>`;}).join('')}</tbody></table></div></section>`:''}`;}
+function statsPage(){let finished=games.filter(g=>g.status==='finished'&&!pendingResults.has(g.id)&&g.reason!=='interrupted');const allNames=[...new Set(finished.flatMap(g=>g.players))].sort();let chosen=finished.filter(g=>(!filterPlayer||g.players.includes(filterPlayer))&&(!filterOpponent||g.players.includes(filterOpponent))&&(!filterPlayer||!filterOpponent||filterPlayer!==filterOpponent));let stats=playerStats(chosen);if(filterPlayer)stats=stats.filter(a=>a.name.toLowerCase()===filterPlayer.toLowerCase());const turns=chosen.reduce((n,g)=>n+stateOf(g).visits.reduce((a,b)=>a+b,0),0),balls=chosen.reduce((n,g)=>n+stateOf(g).balls.reduce((a,b)=>a+b,0),0),high=Math.max(0,...chosen.flatMap(g=>stateOf(g).high));return head('KNOW YOUR GAME','從紀錄，看見進步。','依已完成比賽分析球員表現。',btn('install','本地安裝')+btn('export','匯出 JSON'))+`<div class="filter-row"><label>球員<select id="filter-player"><option value="">全部球員</option>${allNames.map(n=>`<option ${n===filterPlayer?'selected':''}>${esc(n)}</option>`).join('')}</select></label><label>對戰對象<select id="filter-opponent"><option value="">所有對手</option>${allNames.map(n=>`<option ${n===filterOpponent?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div><div class="metric-grid">${[['完成比賽',chosen.length],['合法進球',balls],['最高連續得分',high],['平均每次出場進球',turns?(balls/turns).toFixed(2):'—']].map(([t,v])=>`<div class="metric"><span>${t}</span><strong>${v}</strong></div>`).join('')}</div><section class="card"><h2>球員表現</h2>${stats.length?`<div class="scroll-table"><table><thead><tr><th>球員</th><th>場次</th><th>勝場</th><th>勝率</th><th>淨得分</th><th>最高連續</th><th>每次出場進球</th><th>犯規／出場</th><th>扣分</th><th>平均出手得分</th><th>失誤率</th></tr></thead><tbody>${stats.map(p=>`<tr><td class="name">${esc(p.name)}</td><td>${p.games}</td><td>${p.wins}</td><td>${(p.wins/p.games*100).toFixed(0)}%</td><td>${p.points}</td><td>${p.high}</td><td>${p.visits?(p.balls/p.visits).toFixed(2):'—'}</td><td>${p.visits?(p.fouls/p.visits).toFixed(2):'—'}</td><td>${p.penalties}</td><td>${p.recordedShots?(p.shotPoints/p.recordedShots).toFixed(2):'未記錄'}</td><td>${p.recordedShots?rate(p.shotMisses,p.recordedShots):'未記錄'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">還沒有完成的比賽。打一場，數據就會出現在這裡。</div>'}<p class="note">每次出場進球＝合法進球 ÷ 上場次數（含零分局）；最高連續得分會合併同一次出場的分段記錄。球員名稱以忽略大小寫方式彙總。出手次數預設為估算值，一桿多球時可修正；每桿統計供參考。出手平均得分＝有出手次數之記錄的淨得分 ÷ 出手數；失誤率＝其中的失誤不進次數 ÷ 出手數，安全球與犯規另計。舊版缺少出手數的記錄不列入出手指標。</p></section>${tacticsSection(stats)}${timeStatsSection(stats)}${chosen.length?`<section class="card section"><h2>比賽分數走勢</h2><label>選擇比賽<select id="chart-game">${chosen.slice().reverse().map(g=>`<option value="${esc(g.id)}">${esc(g.players.join(' vs '))} · ${new Date(g.startedAt).toLocaleDateString('zh-TW')}</option>`).join('')}</select></label><div id="chart-area" class="section">${chart(chosen.at(-1))}</div></section><section class="card section"><h2>每場進步紀錄</h2><div class="scroll-table"><table><thead><tr><th>日期</th><th>對戰</th><th>比分</th><th>勝者</th><th>最高連續</th></tr></thead><tbody>${chosen.slice().reverse().map(g=>{const s=stateOf(g);return `<tr><td>${new Date(g.startedAt).toLocaleDateString('zh-TW')}</td><td class="name">${esc(g.players.join(' ／ '))}</td><td>${s.scores.join(' : ')}</td><td>${esc(g.players[g.winner])}</td><td>${s.high.join(' ／ ')}</td></tr>`;}).join('')}</tbody></table></div></section>`:''}`;}
 function timeStatsSection(players){return `<section class="card section"><h2>用時分析</h2>${players.length?`<div class="scroll-table"><table><thead><tr><th>球員</th><th>完整計時場次</th><th>累計比賽用時</th><th>平均每場用時</th><th>平均每次出場用時</th><th>有計時出場數</th><th>平均每次出手</th><th>有計時出手數</th></tr></thead><tbody>${players.map(p=>`<tr><td class="name">${esc(p.name)}</td><td>${p.timedGames}</td><td>${p.timedGames?duration(p.timeMs):'未記錄'}</td><td>${p.timedGames?duration(p.timeMs/p.timedGames):'未記錄'}</td><td>${p.timedVisits?duration(p.visitTimeMs/p.timedVisits):'未記錄'}</td><td>${p.timedVisits}</td><td>${p.timedShots?duration(p.shotTimeMs/p.timedShots):'未記錄'}</td><td>${p.timedShots}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">完成有計時的比賽後，會顯示雙方的用時分析。</div>'}<p class="note">休息不計時。累計與每場平均只採完整計時場次；每次出場平均只採已結束且用時完整的出場。每次出手平均＝有計時記錄的用時 ÷ 記錄的出手次數；出手數可在記分視窗修正。舊版或中途啟用計時的資料不會當成零用時。未按休息而離開網頁，計時仍持續。</p></section>`;}
-function historyPage(){return matchHistoryPage(games,historyFilters);}
+function historyPage(){return matchHistoryPage(splitMatchStorage(games,current,pendingResults).history.games,historyFilters);}
 function render(){const route=location.hash.slice(1)||'score';document.body.classList.toggle('score-screen',route==='score');document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('active',a.hash===`#${route}`);if(a.hash===`#${route}`)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});$('#app').innerHTML=(storageError?`<div class="alert">${storageError}</div>`:'')+({rules:()=>rulesPage(scenario),stats:statsPage,history:historyPage,practice:practicePage,score:scorePage}[route]||scorePage)();bind();updateInstallButtons();updateWakeUI();updateClocks();void scoreboardWake.sync();}
 function extra(){const select=$('#outcome');if(!select)return;const g=currentGame(),s=stateOf(g),o=select.value;$('#extra-options').innerHTML=o==='break-foul'?'<label class="checkline"><input type="checkbox" name="rebreak">對手要求原球員重新開球（不勾選則對手接收球位）</label>':(o==='foul'||o==='scratch')&&s.fouls[s.active]>=2?'<label class="checkline"><input type="checkbox" name="warned">這一桿前，已明確告知球員處於兩犯（勾選才追加扣 15 分）</label>':'';}
 function modal(html,title='比賽設定',headerActions='',closable=true){ $('#modal').classList.remove('scoring-modal','end-game-modal');delete $('#modal').dataset.playerTone;$('#modal').innerHTML=`<div class="dialog-head"><h2>${title}</h2>${headerActions}${closable?'<button type="button" class="dialog-close" data-close aria-label="關閉對話窗" title="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>':''}</div>${html}`;$('#modal').showModal();if(closable)$('[data-close]').onclick=()=>$('#modal').close();}
@@ -156,7 +162,8 @@ function endGameDialog(game,early=false){
   if(handled)return;
   modal(`<div class="end-choices"><button class="btn" id="end-return">${early?'繼續比賽':'取消最後記分回到比賽'}</button><button class="btn" id="end-discard">不保存</button><button class="btn primary" id="end-keep" autofocus>保存記錄</button></div>`,'是否保存比賽記錄？','',false);
   $('#end-return').onclick=returnToGame;$('#end-discard').onclick=()=>complete(false);$('#end-keep').onclick=()=>complete(true);
-  $('#modal').addEventListener('close',()=>{if(!handled)showResults();},{once:true});
+  const closeChoices=()=>{if($('#modal').open)return;$('#modal').removeEventListener('close',closeChoices);if(!handled)showResults();};
+  $('#modal').addEventListener('close',closeChoices);
   $('#end-keep').focus({preventScroll:true});$('#modal').scrollTop=0;
  };
  const showResults=()=>{
@@ -167,7 +174,8 @@ function endGameDialog(game,early=false){
   const rememberResult=()=>{if(early)result=$('#end-result').value;};
   $('[data-close]').onclick=()=>{rememberResult();$('#modal').close();};
   $('#modal').addEventListener('cancel',rememberResult,{once:true});
-  $('#modal').addEventListener('close',()=>{$('#modal').removeEventListener('cancel',rememberResult);if(!handled)showChoices();},{once:true});
+  const closeResults=()=>{if($('#modal').open)return;$('#modal').removeEventListener('close',closeResults);$('#modal').removeEventListener('cancel',rememberResult);if(!handled)showChoices();};
+  $('#modal').addEventListener('close',closeResults);
   $('[data-close]').focus({preventScroll:true});$('#modal').scrollTop=0;
  };
  showResults();
@@ -258,11 +266,12 @@ $('#modal').addEventListener('close',()=>{if(!$('#modal').open&&summaryTimeout){
 setInterval(updateClocks,5000);
 function translateError(s){return ({'Resume the match clock first.':'請先按繼續比賽，再記錄得分。','Invalid shot count.':'出手次數須為 1–100,000 的整數。','Enter two names (1–40 characters).':'請輸入兩位球員的姓名（1–40 字）。','Use different names for the two players.':'兩位球員請使用不同姓名。','Target must be a whole number from 1 to 10,000.':'目標分數須為 1–10,000 的整數。','Add at least one legally scored ball to continue.':'繼續此局前，請輸入至少一顆合法進球。','The target has not been reached.':'尚未達到目標分數，請選擇其他結束方式。','A breaking foul is only possible on an opening break, with zero scoring balls.':'開球失誤僅適用於開球，合法進球數須為 0。','Enter a whole number of legal balls from 0 to 10,000.':'合法進球數須為 0–10,000 的整數。'})[s]||'資料無效，請檢查輸入或 JSON 格式。';}
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>20*1024*1024)throw Error('檔案過大');const imported=validateHistory(JSON.parse(await file.text()));let added=0,conflict=0;for(const g of imported){const old=games.find(x=>x.id===g.id);if(!old){if(g.status==='active'&&games.some(x=>x.status==='active')){conflict++;continue;}games.push(g);added++;}else if(JSON.stringify(old)!==JSON.stringify(g))conflict++;}await save();current=games.find(g=>g.status==='active')?.id||current;render();notify(`已匯入 ${added} 場。${conflict?`${conflict} 場重複 ID 或進行中比賽衝突，保留現有紀錄。`:''}`);}catch{notify('無法匯入：請選擇本程式匯出的有效 JSON（上限 20 MB）。');}});
-window.addEventListener('hashchange',render);window.addEventListener('storage',e=>{if(e.key===KEY){notify('另一個分頁已更新資料，請重新整理後繼續。');document.querySelectorAll('#turn-form button,#setup-form button').forEach(b=>b.disabled=true);}});render();
+window.addEventListener('hashchange',render);window.addEventListener('storage',e=>{if(e.key===KEY||e.key===SESSION_KEY){notify('另一個分頁已更新資料，請重新整理後繼續。');document.querySelectorAll('#turn-form button,#setup-form button').forEach(b=>b.disabled=true);}});render();
+if(pendingResults.has(current))endGameDialog(currentGame());
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.104',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.105',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
