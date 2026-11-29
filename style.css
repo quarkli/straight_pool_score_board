@@ -327,3 +327,5 @@ body.score-screen *,body.score-screen *::before,body.score-screen *::after{anima
 .rack-history .visit-group{display:flex;flex-direction:column;align-items:stretch;gap:6px}.visit-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}.visit-meta .visit-title,.visit-meta .visit-time{font-size:clamp(10px,1.2vw,14px)}.visit-group .shot-tokens{overflow:visible}.visit-group .shot-token{white-space:normal;overflow-wrap:anywhere;font-size:clamp(14px,1.7vw,20px)}
 
 .match-player .player-clock{text-align:right}
+
+.picker-header .paused-heading{font-size:clamp(24px,3vw,38px);font-weight:900;color:#ffe39a;line-height:1;letter-spacing:.12em}
