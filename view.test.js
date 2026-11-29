@@ -382,7 +382,7 @@ test('record panels keep both histories visible with plus minus controls for all
  assert.equal((html.match(/<h2>出手記錄<\/h2>/g)||[]).length,2);assert.equal((html.match(/data-expand-records=/g)||[]).length,4);
  assert.doesNotMatch(html,/data-record-panel=|record-toggle-label|rack-total-label/);
  assert.match(html,/data-rack-history="0:1" open/);assert.match(html,/data-rack-history="1:1" open/);
- const folded=scoreboardPage(g,{rackExpanded:{'0:1':false,'1:1':false}});assert.doesNotMatch(folded,/data-rack-history="[01]:1" open/);assert.match(folded,/<strong>2／—<\/strong>/);
+ const folded=scoreboardPage(g,{rackExpanded:{'0:1':false,'1:1':false}});assert.doesNotMatch(folded,/data-rack-history="[01]:1" open/);assert.match(folded,/<strong>2／1<\/strong>/);
 });
 
 test('rack history closes cleared racks, preserves deductions and reopens on undo',()=>{
@@ -391,7 +391,7 @@ test('rack history closes cleared racks, preserves deductions and reopens on und
  assert.equal(rackRecords(g).length,1);
  g.rackClearedAt=g.events.length;
  let racks=rackRecords(g);assert.equal(racks.length,2);assert.equal(racks[0].complete,true);assert.equal(racks[0].rows.reduce((n,r)=>n+r.net,0),13);
- let html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1" ><summary><span>第 1 次排球<\/span><strong>2／—/);assert.match(html,/data-rack-history="0:2" open/);
+ let html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1" ><summary><span>第 1 次排球<\/span><strong>2／1/);assert.match(html,/data-rack-history="0:2" open/);
  html=scoreboardPage(g,{rackExpanded:{'0:1':true}});assert.match(html,/data-rack-history="0:1" open/);
  assert.match(scoreboardPage(undo(g)),/data-rack-history="0:1" open/);
 });
@@ -537,7 +537,7 @@ test('rack records show local scores and cumulative cross-rack visits as 1, 14/1
  let html=scoreboardPage(g);assert.match(html,/>1（繼續）<\/span>/);
  g=addTurn(g,{balls:14,outcome:'continue',shots:14,rackEnd:14});g.rackClearedAt=g.events.length;html=scoreboardPage(g);assert.match(html,/>14／15（繼續）<\/span>/);
  g=addTurn(g,{balls:6,outcome:'foul',shots:7,rackEnd:6});html=scoreboardPage(g);
- assert.match(html,/>6／21-1（犯規）<\/span>/);assert.match(html,/第 1 次排球<\/span><strong>5／6<\/strong>/);assert.match(html,/第 2 次排球<\/span><strong>14／14<\/strong>/);assert.match(html,/第 3 次排球<\/span><strong>5／7<\/strong>/);
+ assert.match(html,/>6／21-1（犯規）<\/span>/);assert.match(html,/第 1 次排球<\/span><strong>5／2<\/strong>/);assert.match(html,/第 2 次排球<\/span><strong>14／1<\/strong>/);assert.match(html,/第 3 次排球<\/span><strong>5／1<\/strong>/);
  assert.doesNotMatch(html,/等待第一筆記錄|\d-0（|第 \d+ 場排球/);assert.match(html,/class="visit-title">#2/);
 });
 
@@ -555,4 +555,9 @@ test('new rack automatically folds older racks and opens the current rack on bot
  vm.runInContext('scorePage()',ctx);ctx.rackExpanded['0:1']=true;ctx.rackExpanded['1:1']=true;ctx.g={...g,rackClearedAt:g.events.length};
  const next=vm.runInContext('scorePage()',ctx);assert.equal(next.rackExpanded['0:1'],false);assert.equal(next.rackExpanded['1:1'],false);assert.equal(next.rackExpanded['0:2'],true);assert.equal(next.rackExpanded['1:2'],true);
  ctx.rackExpanded['0:2']=false;assert.equal(vm.runInContext('scorePage()',ctx).rackExpanded['0:2'],false);
+});
+
+test('rack summary counts distinct appearances instead of shots or continued scoring segments',()=>{
+ let g=createGame(['甲','乙']);g=addTurn(g,{balls:2,outcome:'continue',shots:2,rackEnd:2});g=addTurn(g,{balls:3,outcome:'miss',shots:4,rackEnd:5});g=addTurn(g,{balls:0,outcome:'safety',shots:1});g=addTurn(g,{balls:0,outcome:'miss',shots:1});
+ const html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1"[^]*?<strong>5／2<\/strong>/);assert.match(html,/data-rack-history="1:1"[^]*?<strong>0／1<\/strong>/);
 });
