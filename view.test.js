@@ -375,13 +375,13 @@ test('striped balls use a circle-bounded band and zero handovers use an SVG path
  assert.match(scoreboardPage(g),/<svg class="mark-icon mark-zero"[^]*?<path d="M4 10h12"/);
 });
 
-test('two-column balls keep fixed slots and records default open with current rack net score',()=>{
- let g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'foul'});
- let html=scoreboardPage(g);assert.match(html,/grid-column:1;grid-row:8/);assert.match(html,/grid-column:2;grid-row:1/);assert.match(html,/grid-column:2;grid-row:8/);
- assert.match(html,/甲 本次排球合計 2 分/);assert.match(html,/乙 本次排球合計 0 分/);assert.match(html,/data-record-panel="0" open/);assert.match(html,/data-record-panel="1" open/);
- html=scoreboardPage(g,{recordExpanded:[true,false]});assert.match(html,/data-record-panel="0" open/);assert.doesNotMatch(html,/data-record-panel="1" open/);
- g=addTurn(g,{balls:11,outcome:'continue',rackEnd:14});g.rackClearedAt=g.events.length;
- html=scoreboardPage(g);assert.match(html,/甲 本次排球合計 0 分/);assert.match(html,/乙 本次排球合計 0 分/);
+test('record panels keep both histories visible with plus minus controls for all racks',()=>{
+ const g=addTurn(createGame(['甲','乙']),{balls:3,outcome:'foul'}),html=scoreboardPage(g);
+ assert.match(html,/grid-column:1;grid-row:8/);assert.match(html,/grid-column:2;grid-row:1/);assert.match(html,/grid-column:2;grid-row:8/);
+ assert.equal((html.match(/<h2>出手記錄<\/h2>/g)||[]).length,2);assert.equal((html.match(/data-expand-records=/g)||[]).length,4);
+ assert.doesNotMatch(html,/data-record-panel=|record-toggle-label|rack-total-label/);
+ assert.match(html,/data-rack-history="0:1" open/);assert.match(html,/data-rack-history="1:1" open/);
+ const folded=scoreboardPage(g,{rackExpanded:{'0:1':false,'1:1':false}});assert.doesNotMatch(folded,/data-rack-history="[01]:1" open/);assert.match(folded,/<strong>3-1<\/strong>/);
 });
 
 test('rack history closes cleared racks, preserves deductions and reopens on undo',()=>{

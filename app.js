@@ -1,22 +1,21 @@
-import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261129.107';
-import {exportJsonFile} from './json-export.js?v=20261129.107';
-import {createReasonChoice} from './reason-choice.js?v=20261129.107';
-import {cloneData,newId} from './compatibility.js?v=20261129.107';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.107';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.107';
-import {bindDeletion} from './deletion.js?v=20261129.107';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.107';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.107';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.107';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.107';
-import {matchHistoryPage} from './history.js?v=20261129.107';
+import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261129.108';
+import {exportJsonFile} from './json-export.js?v=20261129.108';
+import {createReasonChoice} from './reason-choice.js?v=20261129.108';
+import {cloneData,newId} from './compatibility.js?v=20261129.108';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.108';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.108';
+import {bindDeletion} from './deletion.js?v=20261129.108';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.108';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.108';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.108';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.108';
+import {matchHistoryPage} from './history.js?v=20261129.108';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',SESSION_KEY='straight-pool-session-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
 const names={miss:'失誤換手',safety:'安全球',foul:'一般犯規',scratch:'母球洗袋／飛出台','break-foul':'開球失誤',continue:'繼續此局',win:'達標獲勝'};
 let draft=null,redoStack=[];
 let pendingResults=new Map();
-let recordExpanded=[true,true];
 let rackExpanded={},rackExpandedGame=null;
 let storageError='',swapped=false,selection=null,summaryTimeout=null,rackSummaryPending=null;
 try{swapped=localStorage.getItem('straight-pool-swap')==='true';}catch{}
@@ -58,7 +57,7 @@ function readyGame(){
  }return draft;
 }
 function ledger(g){const s=stateOf(g);return `<div class="scroll-table"><table><thead><tr><th>局次</th><th>球員</th><th>進球</th><th>結果</th><th>扣分</th><th>淨得分</th><th>累計</th></tr></thead><tbody>${s.rows.length?s.rows.map(r=>`<tr><td>${r.visit}</td><td class="name">${esc(g.players[r.player])}</td><td>${r.balls}</td><td>${names[r.outcome]}${r.third?' · 三犯追加':''}${r.rebreak?' · 重開':''}${r.note?`<div class="note">${esc(r.note)}</div>`:''}</td><td class="negative">${r.penalty?`−${r.penalty}`:'—'}</td><td class="${r.net<0?'negative':'positive'}">${r.net>0?'+':''}${r.net}</td><td><strong>${r.total}</strong></td></tr>`).join(''):'<tr><td colspan="7" class="empty">第一桿，準備好了嗎？</td></tr>'}</tbody></table></div>`;}
-function scorePage(){const g=currentGame();if(g?.id!==rackExpandedGame){rackExpanded={};rackExpandedGame=g?.id;}return scoreboardPage(g||readyGame(),{swapped,selection,recordExpanded,rackExpanded,canRedo:redoStack.at(-1)?.id===g?.id});}
+function scorePage(){const g=currentGame();if(g?.id!==rackExpandedGame){rackExpanded={};rackExpandedGame=g?.id;}return scoreboardPage(g||readyGame(),{swapped,selection,rackExpanded,canRedo:redoStack.at(-1)?.id===g?.id});}
 function chart(g){const s=stateOf(g);if(!s.rows.length)return '<div class="empty">尚無計分資料</div>';const series=[[0],[0]],scores=[0,0];s.rows.forEach(r=>{scores[r.player]=r.total;series.forEach((a,i)=>a.push(scores[i]));});const lo=Math.min(0,...series.flat()),hi=Math.max(1,...series.flat()),x=i=>48+i*650/Math.max(1,s.rows.length),y=v=>235-(v-lo)*195/(hi-lo);return `<div class="chart-legend">${g.players.map((n,i)=>`<span style="color:${i?'#a87732':'#21634a'}">● ${esc(n)}</span>`).join('')}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 740 280" role="img" aria-label="本場雙方累積分數走勢，依記錄先後排列">${[0,1,2,3,4].map(i=>{const v=lo+(hi-lo)*i/4;return `<line x1="48" x2="700" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8e1"/><text x="38" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#71847b">${Math.round(v)}</text>`;}).join('')}${series.map((a,i)=>`<polyline points="${a.map((v,j)=>`${x(j)},${y(v)}`).join(' ')}" stroke="${i?'#b78a47':'#21634a'}" fill="none" stroke-width="3"/>`).join('')}<text x="370" y="270" text-anchor="middle" fill="#71847b" font-size="12">記錄順序（含局內分段記錄）</text></svg></div>`;}
 const rate=(n,d)=>d?`${(n/d*100).toFixed(1)}%`:'—';
 function tacticsTable(players){
@@ -86,7 +85,7 @@ function bind(){
  for(const [field,key] of [['history-from','from'],['history-to','to'],['history-player','player'],['history-opponent','opponent']]){document.getElementById(field)?.addEventListener('change',e=>{historyFilters[key]=e.target.value;render();});}
 
  document.querySelectorAll('[data-rack-history]').forEach(d=>d.querySelector('summary').onclick=()=>{rackExpanded[d.dataset.rackHistory]=!d.open;});
- document.querySelectorAll('[data-record-panel]').forEach(d=>d.addEventListener('toggle',()=>{recordExpanded[Number(d.dataset.recordPanel)]=d.open;}));
+ document.querySelectorAll('[data-expand-records]').forEach(button=>button.onclick=()=>{const open=button.dataset.expanded==='true';document.querySelectorAll('[data-record-player-panel="'+button.dataset.expandRecords+'"] [data-rack-history]').forEach(d=>{rackExpanded[d.dataset.rackHistory]=open;d.open=open;});});
  document.querySelectorAll('[data-edit-player]').forEach(b=>b.onclick=()=>{
   const g=currentGame()||readyGame(),p=Number(b.dataset.editPlayer);if(g.status==='finished')return;
   modal(`<form id="name-form"><label>選手姓名<input id="player-name" maxlength="40" required value="${esc(g.players[p])}"></label><p class="error" id="name-error"></p><button class="btn primary">確認姓名</button></form>`,'編輯姓名');
@@ -271,7 +270,7 @@ if(pendingResults.has(current))endGameDialog(currentGame());
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.107',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.108',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
