@@ -10,10 +10,10 @@ test('new scoring invalidates redo rather than overwriting the new branch',()=>{
 test('pending game-end dialog can cancel winning score without invoking default save or unlocking saved games',()=>{
  let game=createGame(['甲','乙'],10);game=addTurn(game,{balls:3,outcome:'continue',shots:3,rackEnd:3});game=addTurn(game,{balls:7,outcome:'win',shots:7,rackEnd:10});
  const nodes=new Map(),writes=[];let closeHandler;
- const node=id=>{if(!nodes.has(id))nodes.set(id,{onclick:null,focus(){},addEventListener:(event,fn)=>{if(event==='close')closeHandler=fn;},close(){closeHandler?.();}});return nodes.get(id);};
- const ctx=vm.createContext({game,summaryTimeout:null,rackSummaryPending:null,selection:null,draft:null,current:game.id,clearTimeout,cloneData:structuredClone,undo,resumeClock,pauseClock,stateOf,clockTotals:()=>[0,0],esc:String,duration:String,matchStats:()=>'',modal:html=>assert.match(html,/id="end-undo">取消最後記分/),$:node,put:g=>writes.push(g),notify(){},render(){},save(){},games:[game]});
+ const node=id=>{if(!nodes.has(id))nodes.set(id,{onclick:null,classList:{add(){}},scrollTop:99,focus(){},addEventListener:(event,fn)=>{if(event==='close')closeHandler=fn;},close(){closeHandler?.();}});return nodes.get(id);};
+ const ctx=vm.createContext({game,summaryTimeout:null,rackSummaryPending:null,selection:null,draft:null,current:game.id,clearTimeout,cloneData:structuredClone,undo,resumeClock,pauseClock,stateOf,clockTotals:()=>[0,0],esc:String,duration:String,matchStats:()=>'統計測試',modal:(html,title,actions)=>{assert.match(actions,/id="end-undo" aria-label="取消最後記分"/);assert.ok(!html.includes('id="end-undo"'));assert.ok(html.indexOf('id="end-keep"')<html.indexOf('統計測試'));assert.ok(!html.includes('保存後可'));},$:node,put:g=>writes.push(g),notify(){},render(){},save(){},games:[game]});
  const fn=source.slice(source.indexOf('function endGameDialog('),source.indexOf('\nfunction updateClocks'));
- vm.runInContext(fn+';endGameDialog(game);',ctx);node('#end-undo').onclick();
+ vm.runInContext(fn+';endGameDialog(game);',ctx);assert.equal(node('#modal').scrollTop,0);node('#end-undo').onclick();
  assert.equal(writes.length,1);const restored=writes[0];assert.equal(restored.status,'active');assert.equal(restored.finalized,undefined);assert.equal(restored.winner,null);assert.equal(restored.events.length,1);assert.deepEqual(stateOf(restored).scores,[3,0]);assert.notEqual(restored.clock.runningSince,null);
  assert.throws(()=>undo(game),/read-only/);
  node('#end-undo').onclick();assert.equal(writes.length,1);

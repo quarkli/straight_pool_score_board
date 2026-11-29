@@ -1,14 +1,14 @@
-import {exportJsonFile} from './json-export.js?v=20261129.94';
-import {createReasonChoice} from './reason-choice.js?v=20261129.94';
-import {cloneData,newId} from './compatibility.js?v=20261129.94';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.94';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.94';
-import {bindDeletion} from './deletion.js?v=20261129.94';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.94';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.94';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.94';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.94';
-import {matchHistoryPage} from './history.js?v=20261129.94';
+import {exportJsonFile} from './json-export.js?v=20261129.95';
+import {createReasonChoice} from './reason-choice.js?v=20261129.95';
+import {cloneData,newId} from './compatibility.js?v=20261129.95';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.95';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.95';
+import {bindDeletion} from './deletion.js?v=20261129.95';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.95';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.95';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.95';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.95';
+import {matchHistoryPage} from './history.js?v=20261129.95';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -58,7 +58,7 @@ function timeStatsSection(players){return `<section class="card section"><h2>用
 function historyPage(){return matchHistoryPage(games,historyFilters);}
 function render(){const route=location.hash.slice(1)||'score';document.body.classList.toggle('score-screen',route==='score');document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('active',a.hash===`#${route}`);if(a.hash===`#${route}`)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});$('#app').innerHTML=(storageError?`<div class="alert">${storageError}</div>`:'')+({rules:()=>rulesPage(scenario),stats:statsPage,history:historyPage,practice:practicePage,score:scorePage}[route]||scorePage)();bind();updateInstallButtons();updateWakeUI();updateClocks();void scoreboardWake.sync();}
 function extra(){const select=$('#outcome');if(!select)return;const g=currentGame(),s=stateOf(g),o=select.value;$('#extra-options').innerHTML=o==='break-foul'?'<label class="checkline"><input type="checkbox" name="rebreak">對手要求原球員重新開球（不勾選則對手接收球位）</label>':(o==='foul'||o==='scratch')&&s.fouls[s.active]>=2?'<label class="checkline"><input type="checkbox" name="warned">這一桿前，已明確告知球員處於兩犯（勾選才追加扣 15 分）</label>':'';}
-function modal(html,title='比賽設定'){ $('#modal').classList.remove('scoring-modal');delete $('#modal').dataset.playerTone;$('#modal').innerHTML=`<div class="dialog-head"><h2>${title}</h2><button type="button" class="dialog-close" data-close aria-label="關閉對話窗" title="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>${html}`;$('#modal').showModal();$('[data-close]').onclick=()=>$('#modal').close();}
+function modal(html,title='比賽設定',headerActions=''){ $('#modal').classList.remove('scoring-modal','end-game-modal');delete $('#modal').dataset.playerTone;$('#modal').innerHTML=`<div class="dialog-head"><h2>${title}</h2>${headerActions}<button type="button" class="dialog-close" data-close aria-label="關閉對話窗" title="關閉"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>${html}`;$('#modal').showModal();$('[data-close]').onclick=()=>$('#modal').close();}
 function bind(){
  bindDeletion('games',{show:html=>modal(html,'刪除記錄'),notify,remove:async ids=>{
   if(storageError)throw Error(storageError);
@@ -129,7 +129,9 @@ function endGameDialog(game,early=false){
  if(summaryTimeout){clearTimeout(summaryTimeout);summaryTimeout=null;}rackSummaryPending=null;
  const g=early?pauseClock(game):game;if(early)put(g);
  const scores=stateOf(g).scores,times=clockTotals(g);
- modal(`<p>${early?'選擇提前結束結果，或中斷比賽不判勝負。':`${esc(g.players[g.winner])} 獲勝！`}</p><h3>${esc(g.players[0])} ${scores[0]} : ${scores[1]} ${esc(g.players[1])}</h3><p>比賽用時：${times?duration(times[0]+times[1]):'未記錄'}</p>${early?`<label>比賽結果<select id="end-result"><option value="interrupted">中斷比賽（不判勝負）</option>${g.players.map((n,i)=>`<option value="${i}">${esc(n)} 獲勝</option>`).join('')}</select></label>`:''}${matchStats(g)}<p class="note">保存後可在對局歷史查看或匯出 JSON；不保存會移除此場紀錄。</p><div class="actions"><button class="btn primary" id="end-keep" autofocus>保存記錄</button><button class="btn" id="end-discard">不保存記錄</button>${g.events.at(-1)?.type==='turn'?'<button class="btn" id="end-undo">取消最後記分</button>':''}</div>`,'比賽結束');
+ const correction=g.events.at(-1)?.type==='turn'?'<button type="button" class="dialog-correction" id="end-undo" aria-label="取消最後記分" title="取消最後記分"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5L3 10l6 5M3 10h11a6 6 0 0 1 0 12" transform="translate(0 -2)" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'';
+ modal(`<section class="end-result"><p class="end-winner">${early?'提前結束／中斷比賽':`${esc(g.players[g.winner])} 獲勝！`}</p><div class="end-score"><div><span>${esc(g.players[0])}</span><strong>${scores[0]}</strong></div><b aria-hidden="true">:</b><div><span>${esc(g.players[1])}</span><strong>${scores[1]}</strong></div></div><p>比賽用時：${times?duration(times[0]+times[1]):'未記錄'}</p>${early?`<label>比賽結果<select id="end-result"><option value="interrupted">中斷比賽（不判勝負）</option>${g.players.map((n,i)=>`<option value="${i}">${esc(n)} 獲勝</option>`).join('')}</select></label>`:''}<div class="actions"><button class="btn primary" id="end-keep" autofocus>保存記錄</button><button class="btn" id="end-discard">不保存記錄</button></div></section>${matchStats(g)}`,'比賽結束',correction);
+ $('#modal').classList.add('end-game-modal');
  let handled=false;
  const complete=keep=>{
   if(handled)return;handled=true;
@@ -149,7 +151,7 @@ function endGameDialog(game,early=false){
   notify('已取消最後記分，繼續比賽。');
  };
  if(!early){$('[data-close]').onclick=()=>complete(true);$('#modal').addEventListener('close',()=>{if(!handled)complete(true);},{once:true});}
- $('#end-keep').focus();
+ $('#end-keep').focus({preventScroll:true});$('#modal').scrollTop=0;
 }
 function updateClocks(){
  if(document.visibilityState==='hidden')return;
@@ -240,7 +242,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.94',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.95',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
