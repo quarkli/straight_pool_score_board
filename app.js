@@ -1,14 +1,14 @@
-import {exportJsonFile} from './json-export.js?v=20261129.97';
-import {createReasonChoice} from './reason-choice.js?v=20261129.97';
-import {cloneData,newId} from './compatibility.js?v=20261129.97';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.97';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261129.97';
-import {bindDeletion} from './deletion.js?v=20261129.97';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.97';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.97';
-import {rulesPage,tableDiagram} from './rules.js?v=20261129.97';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.97';
-import {matchHistoryPage} from './history.js?v=20261129.97';
+import {exportJsonFile} from './json-export.js?v=20261129.98';
+import {createReasonChoice} from './reason-choice.js?v=20261129.98';
+import {cloneData,newId} from './compatibility.js?v=20261129.98';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261129.98';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261129.98';
+import {bindDeletion} from './deletion.js?v=20261129.98';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261129.98';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261129.98';
+import {rulesPage,tableDiagram} from './rules.js?v=20261129.98';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261129.98';
+import {matchHistoryPage} from './history.js?v=20261129.98';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -254,7 +254,7 @@ window.addEventListener('hashchange',render);window.addEventListener('storage',e
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261129.97',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261129.98',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
