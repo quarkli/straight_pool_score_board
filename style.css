@@ -329,3 +329,5 @@ body.score-screen *,body.score-screen *::before,body.score-screen *::after{anima
 .match-player .player-clock{text-align:right}
 
 .picker-header .paused-heading{font-size:clamp(24px,3vw,38px);font-weight:900;color:#ffe39a;line-height:1;letter-spacing:.12em}
+
+.rack-history>summary{display:flex;align-items:center;gap:6px}.rack-history>summary:before{content:"▸";flex:none}.rack-history[open]>summary:before{content:"▾"}.rack-history>summary>strong{margin-left:auto;text-align:right;font-weight:800}.rack-history>summary>span{min-width:0}.rack-history>summary{list-style:none}.rack-history>summary::-webkit-details-marker{display:none}
