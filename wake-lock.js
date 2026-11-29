@@ -1,7 +1,8 @@
-// Fullscreen screen-wake-lock lifecycle; no timers or synthetic user activity.
-export function createFullscreenWakeLock({doc=document,nav=navigator,win=window,onChange=()=>{},shouldHold=()=>true}={}){
+// Keep only a visible, running match scoreboard awake; independent of fullscreen.
+export function shouldKeepScoreboardAwake(route,game){return (route||'score')==='score'&&game?.status==='active'&&!game.finalized&&game.clock?.runningSince!=null;}
+export function createScreenWakeLock({doc=document,nav=navigator,win=window,onChange=()=>{},shouldHold=()=>false}={}){
  let lock=null,pending=null,epoch=0,status='off';
- const wanted=()=>!!doc.fullscreenElement&&doc.visibilityState==='visible'&&shouldHold();
+ const wanted=()=>doc.visibilityState==='visible'&&shouldHold();
  const set=value=>{if(status!==value){status=value;onChange(value);}};
  async function sync(){
   if(!wanted()){epoch++;const old=lock;lock=null;set('off');if(old)try{await old.release();}catch{}return;}
@@ -20,6 +21,6 @@ export function createFullscreenWakeLock({doc=document,nav=navigator,win=window,
   return pending;
  }
  const stop=()=>{epoch++;const old=lock;lock=null;set('off');if(old)void old.release().catch(()=>{});};
- doc.addEventListener('fullscreenchange',sync);doc.addEventListener('visibilitychange',sync);win.addEventListener('pagehide',stop);win.addEventListener('pageshow',sync);
+ doc.addEventListener('visibilitychange',sync);win.addEventListener('pagehide',stop);win.addEventListener('pageshow',sync);
  return {sync,get status(){return status;}};
 }
