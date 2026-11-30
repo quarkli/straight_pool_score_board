@@ -211,7 +211,7 @@ test('completed scoreboard reuses finish button and disables score changes',()=>
 test('scoreboard opens current-match statistics and uses only this game for both players',()=>{
  let g=addTurn(createGame(['本場甲','本場乙']),{balls:3,outcome:'miss',shots:4});
  g=addTurn(g,{balls:2,outcome:'safety',shots:3});
- const html=matchStats(g);assert.match(html,/本場甲/);assert.match(html,/本場乙/);assert.match(html,/淨得分<\/th><td>3<\/td><td>2<\/td>/);assert.match(html,/出場數<\/th><td>1<\/td><td>1<\/td>/);assert.match(html,/安全球<\/th><td>0<\/td><td>1<\/td>/);
+ const html=matchStats(g);assert.match(html,/本場甲/);assert.match(html,/本場乙/);assert.match(html,/淨得分<\/th><td>3<\/td><td>2<\/td>/);assert.match(html,/出場數<\/th><td>1<\/td><td>1<\/td>/);assert.match(html,/防守<\/th><td>0<\/td><td>1<\/td>/);
  assert.match(scoreboardPage(g),/data-action="match-stats" aria-label="統計分析"/);
  assert.doesNotMatch(scoreboardPage(g),/href="#stats">統計分析/);
  assert.match(matchStats(finishGame(g,0)),/比賽結束 · 唯讀紀錄/);
@@ -560,4 +560,10 @@ test('new rack automatically folds older racks and opens the current rack on bot
 test('rack summary counts distinct appearances instead of shots or continued scoring segments',()=>{
  let g=createGame(['甲','乙']);g=addTurn(g,{balls:2,outcome:'continue',shots:2,rackEnd:2});g=addTurn(g,{balls:3,outcome:'miss',shots:4,rackEnd:5});g=addTurn(g,{balls:0,outcome:'safety',shots:1});g=addTurn(g,{balls:0,outcome:'miss',shots:1});
  const html=scoreboardPage(g);assert.match(html,/data-rack-history="0:1"[^]*?<strong>5／2<\/strong>/);assert.match(html,/data-rack-history="1:1"[^]*?<strong>0／1<\/strong>/);
+});
+
+test('match result statistics align common metrics with history and put time metrics last',()=>{
+ const html=matchStats(addTurn(createGame(['甲','乙']),{balls:2,outcome:'miss',shots:3}));
+ const labels=[...html.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(m=>m[1]);
+ assert.deepEqual(labels.filter(x=>!['合法進球','扣分合計','讓分（不含進球）'].includes(x)),['淨得分','出場數','最高連進','平均每次出場進球','犯規次數','出手次數（預估）','平均出手得分','失誤不進','失誤率','防守','防守成功率','開局成功率','選手用時','平均出手用時']);
 });
