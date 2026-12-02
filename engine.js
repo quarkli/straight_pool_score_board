@@ -1,4 +1,4 @@
-import {cloneData,newId} from './compatibility.js?v=20261130.114';
+import {cloneData,newId} from './compatibility.js?v=20261202.115';
 export const VERSION=1;
 export const outcomes=['miss','safety','foul','scratch','break-foul','continue','win'];
 export function createGame(players,target=100,breaker=0){
@@ -211,7 +211,8 @@ export function rackOpeningStats(game){
 export function tacticalStats(game){
  const result=[0,1].map(()=>({misses:0,safeties:0,completedVisits:0,zeroVisits:0,
   safetyEvaluated:0,safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0}));
- const openings=rackOpeningStats(game);result.forEach((a,p)=>Object.assign(a,openings[p]));
+ let openingIndex=0;const openingRows=stateOf(game).rows;
+ const openings=rackOpeningStats(game),openingRuns=openingRunStats(game.events.map(e=>e.type==='turn'?{...openingRows[openingIndex++],type:'turn'}:e),{finished:game.status==='finished'});result.forEach((a,p)=>Object.assign(a,openings[p],openingRuns[p]));
  const scoringRows=stateOf(game).rows;
  let segment=0,rowIndex=0;const rows=[];
  for(const e of game.events){
@@ -254,7 +255,7 @@ export function playerStats(games){
    const key=name.trim().toLocaleLowerCase();
    const a=map.get(key)||{name,games:0,wins:0,points:0,balls:0,visits:0,high:0,fouls:0,penalties:0,
     misses:0,safeties:0,completedVisits:0,zeroVisits:0,safetyEvaluated:0,
-    safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0,
+    safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0,openingRunBalls:0,openingRunCount:0,
     timedGames:0,timeMs:0,timedVisits:0,visitTimeMs:0,timedShots:0,shotTimeMs:0,recordedShots:0,shotPoints:0,shotMisses:0};
    a.games++;a.wins+=g.winner===p?1:0;a.points+=s.scores[p];a.balls+=s.balls[p];
    a.visits+=s.visits[p];a.high=Math.max(a.high,s.high[p]);
@@ -271,4 +272,22 @@ export function playerStats(games){
   });
  }
  return [...map.values()].sort((a,b)=>b.wins-a.wins||b.balls-a.balls);
+}
+// Each fresh rack starts a sample; continuous runs may extend over later racks.
+export function openingRunStats(events,{excludeInitial=true,finished=false}={}){
+ const stats=[0,1].map(()=>({openingRunBalls:0,openingRunCount:0}));
+ let count=0,fresh=true,initial=true,pending=[];
+ const end=()=>{for(const run of pending){stats[run.player].openingRunBalls+=run.balls;stats[run.player].openingRunCount++;}pending=[];};
+ for(const e of events){
+  if(e.type==='stalemate'){pending=[];count=0;fresh=true;initial=false;continue;}
+  if(e.type!=='turn')continue;
+  const start=()=>{if(count>=14){count=0;fresh=true;initial=false;}if(fresh){if(!excludeInitial||!initial)pending.push({player:e.player,balls:0});fresh=false;}};
+  start();
+  const limit=e.rackEnd===15||(!e.rackEnd&&e.balls===15&&count===0)?15:14;
+  for(let i=0;i<e.balls;i++){if(count>=limit){count=0;fresh=true;initial=false;}if(fresh){pending.push({player:e.player,balls:0});fresh=false;}for(const run of pending)run.balls++;count++;}
+  if(e.outcome!=='continue')end();
+  if((e.third&&e.thirdChoice!=='continue')||(e.outcome==='break-foul'&&e.rebreak)){count=0;fresh=true;if(e.third)initial=false;}
+ }
+ if(finished)end();
+ return stats;
 }
