@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {trendSeries,trendCharts,matchTrendSamples} from './trends.js';
+import {createGame,addTurn,finishGame} from './engine.js';
+test('rolling trends use five sessions and weighted sample counts, excluding unavailable denominators',()=>{const samples=[{n:8,d:10},{n:1,d:2},{n:0,d:0},{n:2,d:2},{n:1,d:1},{n:0,d:1}];const s=trendSeries(samples,'n','d',100);assert.equal(s[2].value,null);assert.equal(s[1].average,75);assert.equal(s[5].average,4/6*100);});
+test('match trends select player, sort dates and use legal balls instead of net scores',()=>{let g=createGame(['甲','乙'],100);g=addTurn(g,{balls:3,outcome:'foul',shots:4});g=finishGame(g,0);const s=matchTrendSamples([g],'甲');assert.equal(s[0].balls,3);assert.equal(s[0].runs,1);assert.equal(s[0].shots,4);assert.equal(matchTrendSamples([g],'其他').length,0);});
+test('charts handle empty, single-point and missing opening samples with escaped labels',()=>{assert.match(trendCharts([]),/尚無已保存紀錄/);const html=trendCharts([{date:'2026-12-02',label:'<script>',balls:3,runs:1,openingBalls:0,openings:0,misses:1,shots:4,time:1000}]);assert.match(html,/&lt;script&gt;/);assert.ok(!/NaN|Infinity/.test(html));assert.match(html,/開局平均進球/);});
