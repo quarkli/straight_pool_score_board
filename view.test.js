@@ -565,5 +565,5 @@ test('rack summary counts distinct appearances instead of shots or continued sco
 test('match result statistics align common metrics with history and put time metrics last',()=>{
  const html=matchStats(addTurn(createGame(['甲','乙']),{balls:2,outcome:'miss',shots:3}));
  const labels=[...html.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(m=>m[1]);
- assert.deepEqual(labels.filter(x=>!['合法進球','扣分合計','讓分（不含進球）'].includes(x)),['淨得分','出場數','最高連進','平均每次出場進球','犯規次數','出手次數（預估）','平均出手得分','失誤不進','失誤率','防守','防守成功率','開局成功率','開局平均進球','開局最高進球','選手用時','平均出手用時']);
+ assert.deepEqual(labels.filter(x=>!['合法進球','扣分合計','讓分（不含進球）'].includes(x)),['淨得分','出場數','最高連進','平均每次出場進球','犯規次數','出手次數（預估）','平均出手得分','失誤不進','失誤率','最高連續失誤','防守','防守成功率','開局成功率','開局平均進球','開局最高進球','選手用時','平均出手用時']);
 });

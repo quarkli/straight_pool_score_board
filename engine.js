@@ -1,4 +1,4 @@
-import {cloneData,newId} from './compatibility.js?v=20261202.118';
+import {cloneData,newId} from './compatibility.js?v=20261202.119';
 export const VERSION=1;
 export const outcomes=['miss','safety','foul','scratch','break-foul','continue','win'];
 export function createGame(players,target=100,breaker=0){
@@ -211,8 +211,8 @@ export function rackOpeningStats(game){
 export function tacticalStats(game){
  const result=[0,1].map(()=>({misses:0,safeties:0,completedVisits:0,zeroVisits:0,
   safetyEvaluated:0,safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0}));
- let openingIndex=0;const openingRows=stateOf(game).rows;
- const openings=rackOpeningStats(game),openingRuns=openingRunStats(game.events.map(e=>e.type==='turn'?{...openingRows[openingIndex++],type:'turn'}:e),{finished:game.status==='finished'});result.forEach((a,p)=>Object.assign(a,openings[p],openingRuns[p]));
+ let openingIndex=0;const openingRows=stateOf(game).rows;const replay=game.events.map(e=>e.type==='turn'?{...openingRows[openingIndex++],type:'turn'}:e);
+ const openings=rackOpeningStats(game),openingRuns=openingRunStats(replay,{finished:game.status==='finished'});result.forEach((a,p)=>Object.assign(a,openings[p],openingRuns[p],consecutiveMissStats(replay)[p]));
  const scoringRows=stateOf(game).rows;
  let segment=0,rowIndex=0;const rows=[];
  for(const e of game.events){
@@ -255,12 +255,12 @@ export function playerStats(games){
    const key=name.trim().toLocaleLowerCase();
    const a=map.get(key)||{name,games:0,wins:0,points:0,balls:0,visits:0,high:0,fouls:0,penalties:0,
     misses:0,safeties:0,completedVisits:0,zeroVisits:0,safetyEvaluated:0,
-    safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0,openingRunBalls:0,openingRunCount:0,openingRunHigh:0,
+    safetyScoredAgainst:0,safetyBallsAgainst:0,safetyHeld:0,safetyOpponentFouls:0,openings:0,openingEvaluated:0,openingSuccess:0,openingRunBalls:0,openingRunCount:0,openingRunHigh:0,highestMissStreak:0,
     timedGames:0,timeMs:0,timedVisits:0,visitTimeMs:0,timedShots:0,shotTimeMs:0,recordedShots:0,shotPoints:0,shotMisses:0};
    a.games++;a.wins+=g.winner===p?1:0;a.points+=s.scores[p];a.balls+=s.balls[p];
    a.visits+=s.visits[p];a.high=Math.max(a.high,s.high[p]);
    a.fouls+=s.standard[p]+s.breaking[p];a.penalties+=s.penalties[p];
-   for(const [metric,value] of Object.entries(tactics[p]))a[metric]=metric==='openingRunHigh'?Math.max(a[metric],value):a[metric]+value;
+   for(const [metric,value] of Object.entries(tactics[p]))a[metric]=(metric==='openingRunHigh'||metric==='highestMissStreak')?Math.max(a[metric],value):a[metric]+value;
    if(g.clock&&!g.clock.partial){a.timedGames++;a.timeMs+=g.clock.elapsedMs[p];}
    for(const r of s.rows.filter(r=>r.player===p&&r.shots!=null)){a.recordedShots+=r.shots;a.shotPoints+=r.net;a.shotMisses+=r.outcome==='miss'?1:0;}
    for(const v of visitRecords(g,p)){
@@ -289,5 +289,14 @@ export function openingRunStats(events,{excludeInitial=true,finished=false}={}){
   if((e.third&&e.thirdChoice!=='continue')||(e.outcome==='break-foul'&&e.rebreak)){count=0;fresh=true;if(e.third)initial=false;}
  }
  if(finished)end();
+ return stats;
+}
+
+// Per-player streaks: only zero-ball misses count; an opponent's visit does not reset them.
+export function consecutiveMissStats(events){
+ const stats=[0,1].map(()=>({highestMissStreak:0})),streak=[0,0];
+ for(const e of events){if(e.type==='stalemate'){streak.fill(0);continue;}if(e.type!=='turn')continue;
+ const p=e.player;if(e.balls>0||e.outcome!=='miss')streak[p]=0;
+ else {streak[p]++;stats[p].highestMissStreak=Math.max(stats[p].highestMissStreak,streak[p]);}}
  return stats;
 }

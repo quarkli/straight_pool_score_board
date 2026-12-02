@@ -1,15 +1,15 @@
-import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261202.118';
-import {exportJsonFile} from './json-export.js?v=20261202.118';
-import {createReasonChoice} from './reason-choice.js?v=20261202.118';
-import {cloneData,newId} from './compatibility.js?v=20261202.118';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261202.118';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261202.118';
-import {bindDeletion} from './deletion.js?v=20261202.118';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261202.118';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261202.118';
-import {rulesPage,tableDiagram} from './rules.js?v=20261202.118';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261202.118';
-import {matchHistoryPage} from './history.js?v=20261202.118';
+import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261202.119';
+import {exportJsonFile} from './json-export.js?v=20261202.119';
+import {createReasonChoice} from './reason-choice.js?v=20261202.119';
+import {cloneData,newId} from './compatibility.js?v=20261202.119';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261202.119';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261202.119';
+import {bindDeletion} from './deletion.js?v=20261202.119';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261202.119';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261202.119';
+import {rulesPage,tableDiagram} from './rules.js?v=20261202.119';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261202.119';
+import {matchHistoryPage} from './history.js?v=20261202.119';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',SESSION_KEY='straight-pool-session-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -61,7 +61,7 @@ function scorePage(){const g=currentGame();if(g?.id!==rackExpandedGame){rackExpa
 function chart(g){const s=stateOf(g);if(!s.rows.length)return '<div class="empty">尚無計分資料</div>';const series=[[0],[0]],scores=[0,0];s.rows.forEach(r=>{scores[r.player]=r.total;series.forEach((a,i)=>a.push(scores[i]));});const lo=Math.min(0,...series.flat()),hi=Math.max(1,...series.flat()),x=i=>48+i*650/Math.max(1,s.rows.length),y=v=>235-(v-lo)*195/(hi-lo);return `<div class="chart-legend">${g.players.map((n,i)=>`<span style="color:${i?'#a87732':'#21634a'}">● ${esc(n)}</span>`).join('')}</div><div class="chart-wrap"><svg class="chart" viewBox="0 0 740 280" role="img" aria-label="本場雙方累積分數走勢，依記錄先後排列">${[0,1,2,3,4].map(i=>{const v=lo+(hi-lo)*i/4;return `<line x1="48" x2="700" y1="${y(v)}" y2="${y(v)}" stroke="#e2e8e1"/><text x="38" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#71847b">${Math.round(v)}</text>`;}).join('')}${series.map((a,i)=>`<polyline points="${a.map((v,j)=>`${x(j)},${y(v)}`).join(' ')}" stroke="${i?'#b78a47':'#21634a'}" fill="none" stroke-width="3"/>`).join('')}<text x="370" y="270" text-anchor="middle" fill="#71847b" font-size="12">記錄順序（含局內分段記錄）</text></svg></div>`;}
 const rate=(n,d)=>d?`${(n/d*100).toFixed(1)}%`:'—';
 function tacticsTable(players){
- return `<div class="scroll-table"><table><thead><tr><th>球員</th><th>失誤換手</th><th>失誤換手率</th><th>零進球出場</th><th>安全球次數</th><th>可評估／總安全球</th><th>安全球後被得分率</th><th>安全球後平均失分</th><th>防守成功率</th><th>開局成功率</th><th>開局平均進球</th><th>開局最高進球</th><th>安全球後對手犯規率</th></tr></thead><tbody>${players.map(p=>`<tr><td class="name">${esc(p.name)}</td><td>${p.misses}</td><td>${rate(p.misses,p.completedVisits)}</td><td>${p.zeroVisits}／${p.completedVisits}</td><td>${p.safeties}</td><td>${p.safetyEvaluated}／${p.safeties}</td><td>${rate(p.safetyScoredAgainst,p.safetyEvaluated)}</td><td>${p.safetyEvaluated?(p.safetyBallsAgainst/p.safetyEvaluated).toFixed(2):'—'}</td><td>${rate(p.safetyHeld,p.safetyEvaluated)}（${p.safetyHeld}／${p.safetyEvaluated}）</td><td>${rate(p.openingSuccess,p.openingEvaluated)}（${p.openingSuccess}／${p.openingEvaluated}）</td><td>${p.openingRunCount?(p.openingRunBalls/p.openingRunCount).toFixed(2):'—'}</td><td>${p.openingRunCount?p.openingRunHigh:'—'}</td><td>${rate(p.safetyOpponentFouls,p.safetyEvaluated)}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="scroll-table"><table><thead><tr><th>球員</th><th>失誤換手</th><th>失誤換手率</th><th>最高連續失誤</th><th>零進球出場</th><th>安全球次數</th><th>可評估／總安全球</th><th>安全球後被得分率</th><th>安全球後平均失分</th><th>防守成功率</th><th>開局成功率</th><th>開局平均進球</th><th>開局最高進球</th><th>安全球後對手犯規率</th></tr></thead><tbody>${players.map(p=>`<tr><td class="name">${esc(p.name)}</td><td>${p.misses}</td><td>${rate(p.misses,p.completedVisits)}</td><td>${p.highestMissStreak}</td><td>${p.zeroVisits}／${p.completedVisits}</td><td>${p.safeties}</td><td>${p.safetyEvaluated}／${p.safeties}</td><td>${rate(p.safetyScoredAgainst,p.safetyEvaluated)}</td><td>${p.safetyEvaluated?(p.safetyBallsAgainst/p.safetyEvaluated).toFixed(2):'—'}</td><td>${rate(p.safetyHeld,p.safetyEvaluated)}（${p.safetyHeld}／${p.safetyEvaluated}）</td><td>${rate(p.openingSuccess,p.openingEvaluated)}（${p.openingSuccess}／${p.openingEvaluated}）</td><td>${p.openingRunCount?(p.openingRunBalls/p.openingRunCount).toFixed(2):'—'}</td><td>${p.openingRunCount?p.openingRunHigh:'—'}</td><td>${rate(p.safetyOpponentFouls,p.safetyEvaluated)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function tacticsSection(players,title='失誤與防守分析'){
  return `<section class="card section"><h2>${title}</h2>${players.length?tacticsTable(players):'<div class="empty">完成比賽後，失誤與安全球數據會自動出現在這裡。</div>'}<details class="section"><summary>統計怎麼算？</summary><p class="note">防守成功＝安全球換手後，對手緊接的一次完整出場沒有合法進球；扣分後淨分為零不算。比賽模式排除首次開球（含該開球的犯規重開），之後開局以每個球堆首次出場為單位，非安全球結束且合法進球至少 2 顆算成功，分段合併；安全球開局計為未成功。成功率＝成功次數 ÷ 可評估次數，括號為成功／可評估，尚未完成者暫不計入。失誤換手只計選擇「失誤換手」的已結束出場；安全球與犯規分開統計。失誤換手率＝失誤換手出場數 ÷ 已結束出場數，不是逐桿進球失誤率；若合法開球未進球，請選「安全球」記錄防守開球。零進球出場包含安全球、犯規與失誤，但不包含尚未結束的局。</p><p class="note">防守效果觀察安全球後，對手緊接著的完整一次出場，會合併「繼續此局」的分段與跨球堆得分。對手曾合法進球即算「被得分」，不以扣分後的淨分判斷；平均失分指對手合法進球數，不扣對手犯規罰分。對手犯規率指下一次出場以犯規結束的比例，不代表一定由防守造成。</p><p class="note">所有防守比率與平均值只用「可評估安全球」作分母；對手尚未完成一次出場、直接認輸或沒有下一局記錄者，不會當成防守成功。被得分不直接等於防守失敗；對手可能打進高難度球。舊紀錄只要有正確選擇結束方式，即可自動回算。</p></details></section>`;
@@ -270,7 +270,7 @@ if(pendingResults.has(current))endGameDialog(currentGame());
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261202.118',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261202.119',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
