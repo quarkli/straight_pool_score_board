@@ -1,13 +1,17 @@
-import {translations} from './translations.js?v=20261203.121';
+import {translations} from './translations.js?v=20261203.122';
 export const languages=[['zh-Hant','繁體中文'],['en','English'],['ja','日本語'],['de','Deutsch'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska']];
 const KEY='straight-pool-language';
 export function validLanguage(value){return languages.some(([code])=>code===value)?value:'zh-Hant';}
 const patterns=new Map();
 export function translateText(text,language){
  const dictionary=translations[language];if(!dictionary)return text;
- const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);
- let pattern=patterns.get(language);if(!pattern){pattern=new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');patterns.set(language,pattern);}
+ let pattern=patterns.get(language);if(!pattern){const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);pattern=new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');patterns.set(language,pattern);}
  if(text.length>80&&/[\u3400-\u9fff]/.test(text))return text;
+ if(dictionary[text.trim()])return text.replace(text.trim(),dictionary[text.trim()]);
+ const rack=text.match(/^(\s*)第\s*(\d+)\s*次排球(\s*)$/);if(rack)return rack[1]+dictionary['次排球']+' '+rack[2]+rack[3];
+ if(/^\s*分\s*[✎]?\s*$/.test(text))return text.replace('分',language==='ja'?'点':language==='en'?' pts':'');
+ // Unknown sentences retain their source instead of mixing translated fragments with Chinese.
+ if(/[\u3400-\u9fff]/.test(text.replace(pattern,'')))return text;
  return text.replace(pattern,k=>dictionary[k]);
 }
 export function installLanguages(){
