@@ -348,3 +348,17 @@ body.score-screen main{height:calc(100vh - var(--app-header-height,64px));height
 .player-record-panel{container-type:inline-size}.record-expand-controls .record-toggle-all,.rack-label-compact{display:none}
 @media(max-width:760px){.shot-records>.record-heading{flex-wrap:nowrap;gap:2px}.shot-records>.record-heading h2{min-width:0;font-size:clamp(10px,2.5vw,14px);margin:0}.record-expand-controls{flex:none}.record-expand-controls button[data-expand-records]{display:none}.record-expand-controls .record-toggle-all{display:inline-flex;width:28px;height:28px;min-width:28px;font-size:21px}.rack-history>summary{gap:3px;font-size:clamp(10px,2.5vw,13px)}.rack-history>summary .rack-label-full{display:none}.rack-history>summary .rack-label-compact{display:inline}.rack-history>summary>strong{white-space:nowrap}}
 @container(max-width:180px){.shot-records>.record-heading{flex-wrap:nowrap;gap:2px}.shot-records>.record-heading h2{font-size:12px;min-width:0;margin:0}.record-expand-controls{flex:none}.record-expand-controls button[data-expand-records]{display:none}.record-expand-controls .record-toggle-all{display:inline-flex;width:28px;height:28px;min-width:28px;font-size:21px}.rack-history>summary .rack-label-full{display:none}.rack-history>summary .rack-label-compact{display:inline}.rack-history>summary{gap:3px;font-size:12px}.rack-history>summary>strong{white-space:nowrap}}
+
+/* Phone record columns need their own rows, not competing flex items. */
+@media(max-width:600px){
+ .match-arena{grid-template-columns:minmax(68px,1fr) minmax(0,2.2fr) minmax(68px,1fr);gap:5px}
+ .shot-records>.record-heading{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;padding:5px 2px;gap:4px}
+ .shot-records>.record-heading h2{font-size:10px;line-height:1.3;white-space:normal;overflow:visible;text-align:center;overflow-wrap:anywhere}
+ .shot-records .record-expand-controls{margin:0;justify-content:center}
+ .shot-history{padding:0 3px}
+ .rack-history>summary{display:grid;grid-template-columns:8px minmax(0,1fr);gap:1px 2px;line-height:1.4;padding:5px 0;font-size:11px}
+ .rack-history>summary:before{grid-column:1;grid-row:1}
+ .rack-history>summary .rack-label-compact{grid-column:2;grid-row:1;white-space:nowrap;overflow-wrap:normal}
+ .rack-history>summary>strong{grid-column:1/-1;grid-row:2;justify-self:end;margin-left:0;white-space:nowrap;font-size:11px}
+ .visit-meta{flex-wrap:wrap}.visit-meta .visit-time{margin-left:auto;font-size:9px}
+}

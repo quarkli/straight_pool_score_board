@@ -1,4 +1,4 @@
-import {translations} from './translations.js?v=20261203.125';
+import {translations} from './translations.js?v=20261203.126';
 export const languages=[['zh-Hant','繁體中文'],['en','English'],['ja','日本語'],['de','Deutsch'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska']];
 const KEY='straight-pool-language';
 export function currentLocale(){try{return validLanguage(localStorage.getItem(KEY));}catch{return 'zh-Hant';}}
