@@ -14,3 +14,5 @@ test('long notes, validation errors and dynamic accessible names have translatio
  for(const language of ['en','ja','de','pl','nl','sv']){assert.equal(untranslatedText('編輯選手 A 姓名',language),'');assert.equal(untranslatedText('記至第 10 顆進球',language),'');assert.equal(untranslatedText('未達開球碰岸要求，已扣 2 分。',language),'');}
  assert.equal(translateText('This game is finished.','ja'),'この試合は終了済みです。');assert.equal(translateText('This game is finished.','zh-Hant'),'本場已結束。');
 });
+
+test('Traditional Chinese keeps rack labels, units and punctuation unchanged',()=>{for(const source of ['第 3 次排球',' 分 ✎','本次排球進球 2 分，犯規。'])assert.equal(translateText(source,'zh-Hant'),source);for(const language of ['en','ja','de','pl','nl','sv'])assert.ok(!translateText('第 3 次排球',language).includes('undefined'));assert.equal(translateText('記至第 10 顆進球','en'),'Record through ball 10');});

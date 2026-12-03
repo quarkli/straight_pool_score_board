@@ -1,5 +1,5 @@
-import {currentLocale} from './i18n.js?v=20261203.123';
-import {stateOf,tacticalStats,clockTotals} from './engine.js?v=20261203.123';
+import {currentLocale} from './i18n.js?v=20261203.124';
+import {stateOf,tacticalStats,clockTotals} from './engine.js?v=20261203.124';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function matchTrendSamples(games,name){return games.filter(g=>g.players.some(n=>n.toLowerCase()===name.toLowerCase())).map(g=>{const p=g.players.findIndex(n=>n.toLowerCase()===name.toLowerCase()),s=stateOf(g),a=tacticalStats(g)[p],rows=s.rows.filter(r=>r.player===p),known=rows.length&&rows.every(r=>r.shots!=null),shots=known?rows.reduce((n,r)=>n+r.shots,0):0;return {date:g.startedAt,label:g.players.join(' ／ '),balls:s.balls[p],runs:s.visits[p],openingBalls:a.openingRunBalls,openings:a.openingRunCount,misses:known?rows.filter(r=>r.outcome==='miss').length:0,shots,time:clockTotals(g)?.[p]??null};}).sort((a,b)=>a.date.localeCompare(b.date));}
 export function trendSeries(samples,numerator,denominator,scale=1){return samples.map((s,i)=>{const window=samples.slice(Math.max(0,i-4),i+1),d=window.reduce((n,r)=>n+r[denominator],0);return {value:s[denominator]?s[numerator]/s[denominator]*scale:null,average:d?window.reduce((n,r)=>n+r[numerator],0)/d*scale:null};});}

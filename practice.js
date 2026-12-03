@@ -1,10 +1,10 @@
-import {currentLocale} from './i18n.js?v=20261203.123';
-import {trendCharts} from './trends.js?v=20261203.123';
-import {openingRunStats,consecutiveMissStats} from './engine.js?v=20261203.123';
-import {exportJsonFile} from './json-export.js?v=20261203.123';
-import {cloneData,newId} from './compatibility.js?v=20261203.123';
-import {deleteToolbar,deleteControls,bindDeletion} from './deletion.js?v=20261203.123';
-import {duration,ball} from './scoreboard.js?v=20261203.123';
+import {currentLocale} from './i18n.js?v=20261203.124';
+import {trendCharts} from './trends.js?v=20261203.124';
+import {openingRunStats,consecutiveMissStats} from './engine.js?v=20261203.124';
+import {exportJsonFile} from './json-export.js?v=20261203.124';
+import {cloneData,newId} from './compatibility.js?v=20261203.124';
+import {deleteToolbar,deleteControls,bindDeletion} from './deletion.js?v=20261203.124';
+import {duration,ball} from './scoreboard.js?v=20261203.124';
 const KEY='straight-pool-practice-v1',NAME='straight-pool-practice-name';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function practiceMetrics(session){

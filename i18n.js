@@ -1,4 +1,4 @@
-import {translations} from './translations.js?v=20261203.123';
+import {translations} from './translations.js?v=20261203.124';
 export const languages=[['zh-Hant','繁體中文'],['en','English'],['ja','日本語'],['de','Deutsch'],['pl','Polski'],['nl','Nederlands'],['sv','Svenska']];
 const KEY='straight-pool-language';
 export function currentLocale(){try{return validLanguage(localStorage.getItem(KEY));}catch{return 'zh-Hant';}}
@@ -13,10 +13,13 @@ const patterns=new Map();
 export function translateText(text,language){
  const dictionary=translations[language];if(!dictionary)return text;
  let pattern=patterns.get(language);if(!pattern){const keys=Object.keys(dictionary).sort((a,b)=>b.length-a.length);pattern=new RegExp(keys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');patterns.set(language,pattern);}
+ if(language==='zh-Hant')return text.replace(pattern,k=>dictionary[k]);
+ const ball=text.match(/^記至第 (\d+) 顆(?:進球)?$/);if(ball){const n=ball[1];return {en:`Record through ball ${n}`,ja:`${n}球目まで記録`,de:`Bis Ball ${n} erfassen`,pl:`Zapisz do bili ${n}`,nl:`Tot bal ${n} registreren`,sv:`Registrera till boll ${n}`}[language];}
  if(dictionary[text.trim()])return text.replace(text.trim(),dictionary[text.trim()]);
  const rack=text.match(/^(\s*)第\s*(\d+)\s*次排球(\s*)$/);if(rack)return rack[1]+dictionary['次排球']+' '+rack[2]+rack[3];
  if(/^\s*分\s*[✎]?\s*$/.test(text))return text.replace('分',language==='ja'?'点':language==='en'?' pts':'');
- return text.replace(pattern,k=>dictionary[k]).replace(/[，；：。！？、]/g,c=>language==='ja'?({'，':'、','；':'。','：':'：','。':'。','！':'！','？':'？','、':'、'}[c]):({'，':', ','；':'; ','：':': ','。':'. ','！':'! ','？':'? ','、':', '}[c]));
+ const output=text.replace(pattern,k=>dictionary[k]).replace(/[，；：。！？、]/g,c=>language==='ja'?({'，':'、','；':'。','：':'：','。':'。','！':'！','？':'？','、':'、'}[c]):({'，':', ','；':'; ','：':': ','。':'. ','！':'! ','？':'? ','、':', '}[c]));
+ return language==='ja'?output:output.replace(/（/g,'(').replace(/）/g,')').replace(/1 points\b/g,'1 point').replace(/1 shots\b/g,'1 shot').replace(/\(Misses\)/g,'(Miss)');
 }
 export function installLanguages(){
  let language='zh-Hant';try{language=validLanguage(localStorage.getItem(KEY));}catch{}
