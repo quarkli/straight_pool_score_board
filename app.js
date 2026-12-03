@@ -1,17 +1,17 @@
-import {installLanguages,currentLocale} from './i18n.js?v=20261203.124';
-import {trendCharts,matchTrendSamples} from './trends.js?v=20261203.124';
-import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261203.124';
-import {exportJsonFile} from './json-export.js?v=20261203.124';
-import {createReasonChoice} from './reason-choice.js?v=20261203.124';
-import {cloneData,newId} from './compatibility.js?v=20261203.124';
-import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261203.124';
-import {installApp,updateInstallButtons} from './pwa.js?v=20261203.124';
-import {bindDeletion} from './deletion.js?v=20261203.124';
-import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261203.124';
-import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261203.124';
-import {rulesPage,tableDiagram} from './rules.js?v=20261203.124';
-import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261203.124';
-import {matchHistoryPage} from './history.js?v=20261203.124';
+import {installLanguages,currentLocale} from './i18n.js?v=20261203.125';
+import {trendCharts,matchTrendSamples} from './trends.js?v=20261203.125';
+import {splitMatchStorage,restoreMatchStorage} from './match-storage.js?v=20261203.125';
+import {exportJsonFile} from './json-export.js?v=20261203.125';
+import {createReasonChoice} from './reason-choice.js?v=20261203.125';
+import {cloneData,newId} from './compatibility.js?v=20261203.125';
+import {createScreenWakeLock,shouldKeepScoreboardAwake} from './wake-lock.js?v=20261203.125';
+import {installApp,updateInstallButtons} from './pwa.js?v=20261203.125';
+import {bindDeletion} from './deletion.js?v=20261203.125';
+import {practicePage,bindPractice,updatePracticeClock} from './practice.js?v=20261203.125';
+import {setHandicap,renamePlayer,changeTarget,createGame,stateOf,addTurn,finishGame,undo,validateHistory,playerStats,tacticalStats,pauseClock,resumeClock,clockTotals,selectOpeningPlayer,rackState} from './engine.js?v=20261203.125';
+import {rulesPage,tableDiagram} from './rules.js?v=20261203.125';
+import {matchStats,scoreboardPage,scoringDialog,duration,inningSummary} from './scoreboard.js?v=20261203.125';
+import {matchHistoryPage} from './history.js?v=20261203.125';
 let historyFilters={from:'',to:'',player:'',opponent:''};
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='straight-pool-v1',SESSION_KEY='straight-pool-session-v1',PREF='straight-pool-players-v1',TARGET_PREF='straight-pool-target-v1';let games=[],current=null,scenario='normal',fileHandle=null,filterPlayer='',filterOpponent='';
@@ -89,6 +89,8 @@ function bind(){
  for(const [field,key] of [['history-from','from'],['history-to','to'],['history-player','player'],['history-opponent','opponent']]){document.getElementById(field)?.addEventListener('change',e=>{historyFilters[key]=e.target.value;render();});}
 
  document.querySelectorAll('[data-rack-history]').forEach(d=>d.querySelector('summary').onclick=()=>{rackExpanded[d.dataset.rackHistory]=!d.open;});
+ const syncRecordToggle=panel=>{const button=panel.querySelector('[data-toggle-records]'),anyOpen=!!panel.querySelector('[data-rack-history][open]');button.textContent=anyOpen?'−':'＋';button.setAttribute('aria-label',anyOpen?'全部折疊':'全部展開');button.title=anyOpen?'全部折疊':'全部展開';};
+ document.querySelectorAll('[data-record-player-panel]').forEach(panel=>{syncRecordToggle(panel);panel.querySelectorAll('[data-rack-history]').forEach(d=>d.addEventListener('toggle',()=>syncRecordToggle(panel)));panel.querySelector('[data-toggle-records]').onclick=()=>{const open=!panel.querySelector('[data-rack-history][open]');panel.querySelectorAll('[data-rack-history]').forEach(d=>{rackExpanded[d.dataset.rackHistory]=open;d.open=open;});syncRecordToggle(panel);};});
  document.querySelectorAll('[data-expand-records]').forEach(button=>button.onclick=()=>{const open=button.dataset.expanded==='true';document.querySelectorAll('[data-record-player-panel="'+button.dataset.expandRecords+'"] [data-rack-history]').forEach(d=>{rackExpanded[d.dataset.rackHistory]=open;d.open=open;});});
  document.querySelectorAll('[data-edit-player]').forEach(b=>b.onclick=()=>{
   const g=currentGame()||readyGame(),p=Number(b.dataset.editPlayer);if(g.status==='finished')return;
@@ -274,7 +276,7 @@ if(pendingResults.has(current))endGameDialog(currentGame());
 
 async function loadDemo(){
  try{
-  const response=await fetch(new URL('./demo-games.json?v=20261203.124',import.meta.url));
+  const response=await fetch(new URL('./demo-games.json?v=20261203.125',import.meta.url));
   if(!response.ok)throw Error('demo fetch');
   const incoming=validateHistory(await response.json());let count=0;
   for(const game of incoming){if(!games.some(g=>g.id===game.id)){games.push(game);count++;}}
