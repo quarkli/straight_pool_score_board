@@ -362,3 +362,5 @@ body.score-screen main{height:calc(100vh - var(--app-header-height,64px));height
  .rack-history>summary>strong{grid-column:1/-1;grid-row:2;justify-self:end;margin-left:0;white-space:nowrap;font-size:11px}
  .visit-meta{flex-wrap:wrap}.visit-meta .visit-time{margin-left:auto;font-size:9px}
 }
+
+.app-update-notice{position:fixed;z-index:1000;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#fff8dc;color:#263e33;border:1px solid #bb984c;border-radius:10px;box-shadow:0 3px 16px #0003;font-size:14px}.app-update-notice button{border:1px solid #6b826e;background:white;color:#174e40;border-radius:6px;min-height:36px;padding:6px 12px}.app-update-notice button:first-of-type{background:#174e40;color:white}

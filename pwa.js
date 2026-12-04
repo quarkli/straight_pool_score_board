@@ -10,8 +10,17 @@ export async function installApp({show,notify}){
 }
 if('serviceWorker' in navigator){
  let registration=null,lastCheck=0;
- const hadController=!!navigator.serviceWorker.controller;let refreshing=false;
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController&&!refreshing){refreshing=true;location.reload();}});
+ const hadController=!!navigator.serviceWorker.controller;
+ const showUpdate=()=>{
+  if(document.querySelector('.app-update-notice'))return;
+  const notice=document.createElement('aside');notice.className='app-update-notice';notice.setAttribute('role','status');
+  const text=document.createElement('span');text.textContent='新版已準備好，是否更新？';
+  const update=document.createElement('button');update.type='button';update.textContent='立即更新';update.onclick=()=>location.reload();
+  const later=document.createElement('button');later.type='button';later.textContent='稍後';later.onclick=()=>notice.remove();
+  notice.append(text,update,later);document.body.append(notice);
+ };
+ // Activating the prepared worker never reloads an existing match.
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadController)showUpdate();});
  const check=()=>{if(registration&&Date.now()-lastCheck>60000){lastCheck=Date.now();registration.update().catch(()=>{});}};
  const register=()=>navigator.serviceWorker.register(new URL('./sw.js',import.meta.url),{scope:'./',updateViaCache:'none'}).then(r=>{registration=r;check();}).catch(()=>{});
  if(document.readyState==='complete')register();else window.addEventListener('load',register,{once:true});
