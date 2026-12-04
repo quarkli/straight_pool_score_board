@@ -1,4 +1,4 @@
-import {validateHistory} from './engine.js?v=20261204.127';
+import {validateHistory} from './engine.js?v=20261204.128';
 export function splitMatchStorage(games,current,pendingResults){
  const pendingIds=[...pendingResults.keys()];
  return {history:{schemaVersion:1,app:'straight_pool_score_board',games:games.filter(g=>g.status==='finished'&&!pendingResults.has(g.id))},session:{schemaVersion:1,current,pendingIds,games:games.filter(g=>g.status==='active'||pendingResults.has(g.id))}};
