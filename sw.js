@@ -1,4 +1,4 @@
-const VERSION='20261205.129',PREFIX='straight-pool-app-',CACHE=PREFIX+VERSION;
+const VERSION='20261205.130',PREFIX='straight-pool-app-',CACHE=PREFIX+VERSION;
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',...['navigation-gesture.js','i18n.js','translations.js','trends.js','match-storage.js','compatibility.js','app.js','engine.js','scoreboard.js','history.js','practice.js','rules.js','deletion.js','pwa.js','wake-lock.js','reason-choice.js','json-export.js','style.css','demo-games.json'].map(p=>'./'+p+'?v='+VERSION)];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 // Keep prior version caches available to tabs that are still running that version.

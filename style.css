@@ -368,3 +368,6 @@ html:not([lang="zh-Hant"]) .picker-header{overflow-wrap:anywhere}html:not([lang=
 }
 
 .app-update-notice{position:fixed;z-index:1000;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:12px;background:#fff8dc;color:#263e33;border:1px solid #bb984c;border-radius:10px;box-shadow:0 3px 16px #0003;font-size:14px}.app-update-notice button{border:1px solid #6b826e;background:white;color:#174e40;border-radius:6px;min-height:36px;padding:6px 12px}.app-update-notice button:first-of-type{background:#174e40;color:white}
+
+/* Expand pointer input to the complete grid cell without resizing the artwork. */
+.ball-row.score-cell-enabled{cursor:pointer;touch-action:manipulation}

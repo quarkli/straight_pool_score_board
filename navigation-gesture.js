@@ -6,7 +6,7 @@ export function swipePage({route='score',dx,dy,elapsed,width=360}){
 }
 export function installPageGestures(root=document){
  let start=null;
- const blocked=target=>target.closest('button,a,input,select,textarea,summary,dialog,[contenteditable="true"],.scroll-table,.chart-wrap');
+ const blocked=target=>target.closest('button,a,input,select,textarea,summary,dialog,.ball-row,[contenteditable="true"],.scroll-table,.chart-wrap');
  root.addEventListener('touchstart',e=>{start=null;if(e.touches.length!==1||root.querySelector('dialog[open]')||blocked(e.target))return;const t=e.touches[0];if(t.clientX<24||t.clientX>innerWidth-24)return;start={x:t.clientX,y:t.clientY,time:Date.now()};},{passive:true});
  root.addEventListener('touchmove',e=>{if(e.touches.length!==1)start=null;},{passive:true});
  root.addEventListener('touchcancel',()=>{start=null;},{passive:true});
